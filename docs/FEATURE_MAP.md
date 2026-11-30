@@ -49,10 +49,10 @@ The night page shows drinks per hour and nudges a water after every few
 alcoholic ones. `drinks.is_alcoholic` already exists, so logging a water is
 just logging a non-alcoholic drink. Client-side only.
 
-**5. Year in review (S)**
-The recap with a year window: top drink, top bar, busiest night, new drinks
-tried. Reuses `recap.controller.ts` and the `next/og` image route. Ship in
-December.
+**5. Year in review (S): shipped**
+The recap with a year window (`/recap?period=year`): top drink, top bar,
+busiest night, new drinks tried. Reuses `recap.controller.ts` and the
+`next/og` image route.
 
 **6. Photo grid on profiles (S)**
 A grid of the member's drink photos on `/u/[username]`, using the signed URLs

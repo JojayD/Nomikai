@@ -1,15 +1,17 @@
 import { ImageResponse } from "next/og";
 import { apiServer } from "@/lib/api-server";
-import { type Recap, weekLabel } from "@/lib/recap";
+import { type Recap, weekLabel, yearLabel } from "@/lib/recap";
 
 export const dynamic = "force-dynamic";
 
 /**
  * F8: the shareable card, rendered server-side from the viewer's current-week
- * recap. Satori supports flexbox only, hence the display:flex everywhere.
+ * recap, or the year in review with ?period=year. Satori supports flexbox
+ * only, hence the display:flex everywhere.
  */
-export async function GET() {
-  const recap = await apiServer<Recap>("/recap");
+export async function GET(request: Request) {
+  const year = new URL(request.url).searchParams.get("period") === "year";
+  const recap = await apiServer<Recap>(year ? "/recap?period=year" : "/recap");
   if (!recap?.username) return new Response("Sign in required", { status: 401 });
 
   const stats: [number, string][] = [
@@ -41,11 +43,11 @@ export async function GET() {
             paddingBottom: 28,
           }}
         >
-          <div style={{ fontSize: 54, fontWeight: 800, letterSpacing: -2 }}>
+          <div style={{ display: "flex", fontSize: 54, fontWeight: 800, letterSpacing: -2 }}>
             NOMIKAI
           </div>
-          <div style={{ fontSize: 32, opacity: 0.7 }}>
-            week of {weekLabel(recap)}
+          <div style={{ display: "flex", fontSize: 32, opacity: 0.7 }}>
+            {year ? `${yearLabel(recap)} in review` : `week of ${weekLabel(recap)}`}
           </div>
         </div>
 
@@ -65,16 +67,18 @@ export async function GET() {
                 padding: "20px 0",
               }}
             >
-              <div style={{ fontSize: 96, fontWeight: 800, letterSpacing: -4 }}>
+              <div style={{ display: "flex", fontSize: 96, fontWeight: 800, letterSpacing: -4 }}>
                 {n}
               </div>
-              <div style={{ fontSize: 40, opacity: 0.75 }}>{label}</div>
+              <div style={{ display: "flex", fontSize: 40, opacity: 0.75 }}>{label}</div>
             </div>
           ))}
         </div>
 
         <div style={{ display: "flex", marginTop: "auto", fontSize: 34 }}>
-          {recap.most_reacted
+          {year && recap.top_drink
+            ? `top drink: ${recap.top_drink.name}${recap.top_bar ? ` · top bar: ${recap.top_bar.name}` : ""}`
+            : recap.most_reacted
             ? `most loved: ${recap.most_reacted.drink_name} · ${recap.most_reacted.reactions} ♥`
             : "ranking variety, not volume"}
         </div>
