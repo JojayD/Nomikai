@@ -337,7 +337,11 @@ try {
   check('GET /recap counts the week', r.body?.total_entries === 1 && r.body.unique_drinks === 1 && r.body.nights_out === 1, r.body);
   check('GET /recap names the most reacted drink',
     r.body?.most_reacted?.drink_name === 'Lager' && r.body.most_reacted.reactions === 1, r.body?.most_reacted);
-  check('GET /recap carries username and week_start', r.body?.username === nameA && !!r.body.week_start, r.body);
+  check('GET /recap carries username and period_start', r.body?.username === nameA && !!r.body.period_start, r.body);
+  check('GET /recap has no year extras', r.body?.top_drink === undefined, r.body);
+  r = await api(a, 'GET', '/recap?period=year');
+  check('GET /recap?period=year adds top drink, busiest night and new drinks',
+    r.body?.total_entries >= 1 && r.body.top_drink?.name === 'Lager' && r.body.busiest_night?.count >= 1 && r.body.new_drinks >= 1, r.body);
 
   r = await api(b, 'DELETE', `/entries/${entryId}/reaction`);
   check('DELETE /entries/:id/reaction', r.status === 200 && r.body.reacted === false, r);
