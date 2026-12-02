@@ -123,7 +123,7 @@ function LogForm({
   }, [me.isSuccess, me.data, router]);
 
   const [showDetails, setShowDetails] = useState(!!entry);
-  // Phones show one step at a time: 0 drink, 1 where, 2 rating, 3 extras.
+  // Phones show one step at a time: 0 drink and where, 1 rating, 2 extras.
   // Desktop and edit mode show the whole form.
   const [step, setStep] = useState(0);
   const shown = (n: number) => (editId || step === n ? "" : " max-lg:!hidden");
@@ -534,9 +534,22 @@ function LogForm({
           </div>
         )}
 
+        <BarPicker
+          className={shown(0)}
+          value={location}
+          onChange={setLocation}
+          onPickDrink={(name) => {
+            // same as typing it: the curated drink when the name matches
+            const curated = drinks.data?.find(
+              (d) => d.name.toLowerCase() === name.toLowerCase()
+            );
+            setSel({ drinkId: curated?.id ?? null, name: curated?.name ?? name });
+          }}
+        />
+
         {showDetails ? (
           <div className="log-details">
-            <div className={`field mt-4${shown(3)}`}>
+            <div className={`field mt-4${shown(2)}`}>
               <label htmlFor="loggedAt">When</label>
               <input
                 id="loggedAt"
@@ -547,19 +560,7 @@ function LogForm({
                 required
               />
             </div>
-            <BarPicker
-              className={shown(1)}
-              value={location}
-              onChange={setLocation}
-              onPickDrink={(name) => {
-                // same as typing it: the curated drink when the name matches
-                const curated = drinks.data?.find(
-                  (d) => d.name.toLowerCase() === name.toLowerCase()
-                );
-                setSel({ drinkId: curated?.id ?? null, name: curated?.name ?? name });
-              }}
-            />
-            <div className={`field mt-3${shown(3)}`}>
+            <div className={`field mt-3${shown(2)}`}>
               <label htmlFor="note">
                 Note · optional · {note.length}/140
               </label>
@@ -571,7 +572,7 @@ function LogForm({
                 onChange={(e) => setNote(e.target.value)}
               />
             </div>
-            <div className={`field mt-3${shown(2)}`}>
+            <div className={`field mt-3${shown(1)}`}>
               <label>Recommend it?</label>
               <div className="flex gap-2">
                 <button
@@ -600,7 +601,7 @@ function LogForm({
                 </button>
               </div>
             </div>
-            <div className={`field mt-3${shown(3)}`}>
+            <div className={`field mt-3${shown(2)}`}>
               <label htmlFor="nightOut">Night out · optional</label>
               <select
                 id="nightOut"
@@ -635,7 +636,7 @@ function LogForm({
                 </div>
               )}
             </div>
-            <div className={`field mt-3${shown(3)}`}>
+            <div className={`field mt-3${shown(2)}`}>
               <label htmlFor="photo">
                 Photo · optional
                 {existingPhotoPath && !removePhoto && !photo && " · attached"}
@@ -716,7 +717,7 @@ function LogForm({
             className="btn btn-ghost mt-4 self-start text-13 max-lg:!hidden"
             onClick={() => setShowDetails(true)}
           >
-            + Add details — time, place, note, photo
+            + Add details — time, note, photo
           </button>
         )}
 
@@ -734,13 +735,13 @@ function LogForm({
               {"<"}
             </button>
             <span className="kicker">
-              {step + 1} / 4 · {["Drink", "Where", "Rating", "Extras"][step]}
+              {step + 1} / 3 · {["Drink", "Rating", "Extras"][step]}
             </span>
             <button
               type="button"
               className="btn btn-secondary"
               aria-label="Next"
-              disabled={step === 3}
+              disabled={step === 2}
               onClick={() => goTo(step + 1)}
             >
               {">"}
