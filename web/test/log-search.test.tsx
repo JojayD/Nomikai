@@ -44,13 +44,14 @@ test("steps forward and back without losing what was entered", () => {
     screen.getByLabelText(label).closest(".field")!.className.includes("max-lg:!hidden");
 
   expect(screen.getByRole("button", { name: "Back" })).toHaveProperty("disabled", true);
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByText(/2 \/ 4/)).toBeDefined();
+  // where sits on the first step, next to the drink
   expect(hidden(/Where/)).toBe(false);
-  expect(hidden(/Note/)).toBe(true);
   fireEvent.change(screen.getByLabelText(/Where/), { target: { value: "Some bar" } });
 
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByText(/2 \/ 3/)).toBeDefined();
+  expect(hidden(/Where/)).toBe(true);
+  expect(hidden(/Note/)).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Meh" }));
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
