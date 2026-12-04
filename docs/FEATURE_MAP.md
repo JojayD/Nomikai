@@ -13,7 +13,7 @@ only when a few lines can't do it.
 | Auth | Email OTP and password sign-in, onboarding with age check | `web/app/login`, `web/app/onboarding` |
 | Log a drink | Catalog search, custom names, photo (camera or file), note, three-state rating | `web/app/log`, `POST /entries` |
 | Drink catalog | Curated drinks, spirits and branded shots | `drinks` table, migrations |
-| Bars | OSM bar search, nearby bars by location, menu chips from the menu agent | `api/src/bars`, `bar_menus` |
+| Bars | US-wide OSM bar search, nearby bars by location, menu chips from the menu agent | `api/src/bars`, `bars` (filled by `npm run bars:load`), `bar_menus` |
 | Night outs | Group a night's drinks under a named night | `web/app/nights/[id]`, `night_outs` |
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
 | Feed | Friends' drinks with reactions | `web/app/feed.tsx`, `GET /feed` |
