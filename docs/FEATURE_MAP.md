@@ -1,6 +1,6 @@
 # Nomikai feature map
 
-Last updated 2026-11-23. What exists, and what to build next.
+Last updated 2026-12-04. What exists, and what to build next.
 
 Rules for anything new: keep it a fun side project. Compute on read before
 adding a cron, reuse an existing table before adding one, and add a dependency
@@ -38,6 +38,7 @@ Not built: prefilling the last rating when a known drink is picked.
 Badges computed on read from `entries`: first drink, 10 new drinks, 5 bars,
 a drink every week for a month, tried a friend pick. Shown on the profile.
 No table: same pattern as the leaderboard. Add a table only if we ever notify.
+Not built. Spec: `docs/feature/achievements.md`, issue #96.
 
 **3. Monthly drink bingo (S)**
 A 4×4 card of catalog drinks picked by a seed of `user_id + month`, so no
@@ -65,9 +66,11 @@ Friends join one night: combined tally, everyone's drinks in one timeline.
 Needs a `night_out_members` table and a visibility check in `visibility.ts`
 (members see each other's entries for that night even if they aren't friends).
 
-**8. Comments on entries (M)**
+**8. Comments on entries (M): on dev, not on main**
 Short comments under feed posts. New `comments` table; visibility follows the
 entry, blocks hide both ways. Rate-limit like friend requests.
+Built in PR #85 and merged to `dev` only. What is left to ship it:
+`docs/feature/comments.md`, issue #97.
 
 **9. Head-to-head (M)**
 Pick a friend and compare: total drinks, new drinks, bars, overlap in drinks
@@ -77,6 +80,7 @@ tried. Computed on read from `entries` for the two members.
 Bars you've logged at, with counts and first visit. Needs entries to store the
 OSM bar id next to the free-text `location` (the picker already knows it).
 A map view would need a new dependency (Leaflet); start with a list.
+Not built. Spec: `docs/feature/bar-passport.md`, issue #98.
 
 **11. Installable app (M)**
 A web app manifest and icons so the site installs to the home screen.
@@ -90,6 +94,8 @@ Web push for friend requests, reactions, comments, and "your friend started a
 night out". Needs a service worker, a `push_subscriptions` table, VAPID keys
 on Render, and the installable app (11) for iOS. This is the point where the
 leaderboard and recap would move from compute-on-read to a cron.
+Not built. Plan: `.claude/plans/notifications.md` (push only, no inbox, no
+cron; includes the minimum of item 11), issue #86.
 
 **13. Happy hours from the menu agent (L)**
 Extend the bar menu agent to pull happy hour times and prices. Costs model
@@ -113,8 +119,8 @@ shown, "none" when no key is configured. Only works for bars with a menu.
 
 ## Suggested order
 
-1. Ratings (1) and achievements (2): small, visible, no new tables beyond a column.
+1. Achievements (2): small, visible, no new table. Ratings (1) are shipped.
 2. Bingo (3) and pace/water (4): make nights out more fun.
-3. Year in review (5) before December ends.
+3. Comments (8): already built, only needs to reach main.
 4. Shared night outs (7): the biggest step up for the "party" in Nomikai.
 5. Installable app (11), then notifications (12).
