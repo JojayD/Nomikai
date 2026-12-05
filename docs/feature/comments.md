@@ -18,14 +18,12 @@ Friends can leave a short comment under a drink in the feed.
 
 ## What is left
 
-1. Get it onto `main` (never `dev` into `main`). The `feat/comments` branch is
-   gone from the remote, so cut a new branch off `main` and cherry-pick the
-   comments commit from PR #85 (37626df), then PR that into `main`.
+1. Get it onto `main` (never `dev` into `main`). The comments branch is merged
+   into `feat/us-bars`, so it reaches `main` when that branch does.
 2. Push the hosted migration before the deploy:
    `supabase db push --db-url "$SUPABASE_DB_URL"`.
-3. Drizzle index 6 is claimed by comments, by bars (`feat/us-bars`) and by the
-   notifications plan. Whichever merges second regenerates its own `0006`
-   files with `npm run db:generate`.
+3. Drizzle: comments keeps index 6; bars was regenerated as 7 on
+   `feat/us-bars`. The notifications plan takes the next free index.
 4. Click through on staging: comment, delete your own, a blocked member sees
    nothing, a non-friend gets a 404.
 5. Update `docs/FEATURE_MAP.md`: item 8 shipped.
