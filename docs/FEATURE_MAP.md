@@ -13,10 +13,10 @@ only when a few lines can't do it.
 | Auth | Email OTP and password sign-in, onboarding with age check | `web/app/login`, `web/app/onboarding` |
 | Log a drink | Catalog search, custom names, photo (camera or file), note, three-state rating | `web/app/log`, `POST /entries` |
 | Drink catalog | Curated drinks, spirits and branded shots | `drinks` table, migrations |
-| Bars | OSM bar search, nearby bars by location, menu chips from the menu agent | `api/src/bars`, `bar_menus` |
+| Bars | US-wide OSM bar search, nearby bars by location, menu chips from the menu agent | `api/src/bars`, `bars` (filled by `npm run bars:load`), `bar_menus` |
 | Night outs | Group a night's drinks under a named night | `web/app/nights/[id]`, `night_outs` |
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
-| Feed | Friends' drinks with reactions | `web/app/feed.tsx`, `GET /feed` |
+| Feed | Friends' drinks with reactions and comments | `web/app/feed.tsx`, `GET /feed` |
 | Profile | Stats, history search, avatar | `web/app/u/[username]` |
 | Collection | Want to try, drink passport, friend picks | `web/app/collection` |
 | Leaderboard | Weekly board for friends, with opt-out | `web/app/board` |
@@ -40,6 +40,7 @@ six shared ranks, Novice to Grandmaster. Computed on read by
 `GET /profiles/:id/achievements`; ladders and copy live in
 `web/lib/achievements.ts`. The profile shows the section and a level (0 to 36),
 and the log screen names each rank just reached. No table.
+Spec: `docs/feature/achievements.md`, issue #96.
 
 **3. Monthly drink bingo (S)**
 A 4×4 card of catalog drinks picked by a seed of `user_id + month`, so no
@@ -67,9 +68,13 @@ Friends join one night: combined tally, everyone's drinks in one timeline.
 Needs a `night_out_members` table and a visibility check in `visibility.ts`
 (members see each other's entries for that night even if they aren't friends).
 
-**8. Comments on entries (M)**
-Short comments under feed posts. New `comments` table; visibility follows the
-entry, blocks hide both ways. Rate-limit like friend requests.
+**8. Comments on entries (M): built**
+Comments under every entry card (`web/app/comments.tsx`,
+`/entries/:id/comments`). Visibility follows the entry, a blocked pair don't
+see each other's comments, and the author or the entry's owner can delete.
+Not built: notifications, editing, paging past 200 comments.
+On `dev` since PR #85; reaches `main` with the bars branch (`feat/us-bars`).
+Shipping checklist: `docs/feature/comments.md`, issue #97.
 
 **9. Head-to-head (M)**
 Pick a friend and compare: total drinks, new drinks, bars, overlap in drinks
@@ -79,6 +84,7 @@ tried. Computed on read from `entries` for the two members.
 Bars you've logged at, with counts and first visit. Needs entries to store the
 OSM bar id next to the free-text `location` (the picker already knows it).
 A map view would need a new dependency (Leaflet); start with a list.
+Not built. Spec: `docs/feature/bar-passport.md`, issue #98.
 
 **11. Installable app (M)**
 A web app manifest and icons so the site installs to the home screen.
@@ -92,6 +98,8 @@ Web push for friend requests, reactions, comments, and "your friend started a
 night out". Needs a service worker, a `push_subscriptions` table, VAPID keys
 on Render, and the installable app (11) for iOS. This is the point where the
 leaderboard and recap would move from compute-on-read to a cron.
+Not built. Plan: `.claude/plans/notifications.md` (push only, no inbox, no
+cron; includes the minimum of item 11), issue #86.
 
 **13. Happy hours from the menu agent (L)**
 Extend the bar menu agent to pull happy hour times and prices. Costs model
@@ -115,8 +123,8 @@ shown, "none" when no key is configured. Only works for bars with a menu.
 
 ## Suggested order
 
-1. Ratings (1) and achievements (2): small, visible, no new tables beyond a column.
+1. Achievements (2): small, visible, no new table. Ratings (1) are shipped.
 2. Bingo (3) and pace/water (4): make nights out more fun.
-3. Year in review (5) before December ends.
+3. Comments (8): already built, only needs to reach main.
 4. Shared night outs (7): the biggest step up for the "party" in Nomikai.
 5. Installable app (11), then notifications (12).

@@ -68,3 +68,21 @@ test("using my location starts the menu lookup for the closest bars only", async
   expect(api).not.toHaveBeenCalledWith("/bars/node/2/menu", expect.anything());
   cleanup();
 });
+
+test("picking a bar saves its name and city, and shows the state without saving it", async () => {
+  const onChange = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["bars", "test"], [{ ...bar, city: "San Jose", state: "CA", address: "1 Main St" }]);
+  render(
+    <QueryClientProvider client={client}>
+      <BarPicker value="test" onChange={onChange} onPickDrink={() => {}} />
+    </QueryClientProvider>,
+  );
+  fireEvent.focus(screen.getByLabelText(/Where/));
+  const row = await screen.findByRole("button", { name: /Test Bar/ });
+  expect(row.textContent).toContain("1 Main St · San Jose, CA");
+  fireEvent.click(row);
+  expect(onChange).toHaveBeenCalledWith("Test Bar — San Jose");
+  expect(onChange).toHaveBeenCalledTimes(1);
+  cleanup();
+});

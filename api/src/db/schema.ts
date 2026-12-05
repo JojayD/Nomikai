@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   type AnyPgColumn,
@@ -266,8 +267,30 @@ export const savedDrinks = pgTable(
   ],
 ).enableRLS();
 
+// Every named bar in the 50 states + DC, loaded from OpenStreetMap by
+// scripts/load-bars.mjs. id is the OSM id (node/123). API-only: RLS on, no
+// policies.
+export const bars = pgTable(
+  'bars',
+  {
+    id: text().primaryKey().notNull(),
+    name: text().notNull(),
+    city: text(),
+    // two-letter code
+    state: text().notNull(),
+    address: text(),
+    lat: doublePrecision().notNull(),
+    lon: doublePrecision().notNull(),
+    aliases: text()
+      .array()
+      .default(sql`'{}'`)
+      .notNull(),
+  },
+  (t) => [index('bars_lat_lon_idx').on(t.lat, t.lon)],
+).enableRLS();
+
 // Bar menus found on the web by the menu agent (src/bars/menu-agent.ts).
-// bar_id is the OSM id from bars.json. API-only: RLS on, no policies.
+// bar_id is the OSM id from the bars table. API-only: RLS on, no policies.
 export const barMenus = pgTable(
   'bar_menus',
   {
@@ -367,6 +390,38 @@ export const reactions = pgTable(
       for: 'delete',
       using: sql`${uid} = user_id`,
     }),
+  ],
+).enableRLS();
+
+// Comments on entries, visible wherever the entry is. RLS is on with no
+// policies or grants: only the API (which bypasses RLS) reads or writes them.
+export const comments = pgTable(
+  'comments',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    entryId: uuid('entry_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    body: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index('comments_entry_id_created_at_idx').on(t.entryId, t.createdAt),
+    foreignKey({
+      columns: [t.entryId],
+      foreignColumns: [entries.id],
+      name: 'comments_entry_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.userId],
+      foreignColumns: [profiles.id],
+      name: 'comments_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'comments_body_check',
+      sql`char_length(btrim(body)) between 1 and 280`,
+    ),
   ],
 ).enableRLS();
 

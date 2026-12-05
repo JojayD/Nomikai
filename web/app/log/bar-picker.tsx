@@ -8,6 +8,7 @@ type Bar = {
   id: string;
   name: string;
   city: string | null;
+  state: string;
   address: string | null;
   prefetch?: boolean;
 };
@@ -165,9 +166,11 @@ export default function BarPicker({
         Use my location
       </button>
       {!!results?.length && (
-        <ul aria-label="Bar suggestions" className="border border-current/20">
+        <ul aria-label="Bar suggestions" className="rounded-sm border border-current/20">
           {results.map((bar) => {
             const label = bar.city ? `${bar.name} — ${bar.city}` : bar.name;
+            // The state tells same-named bars apart; it is shown, never saved.
+            const place = [bar.city, bar.state].filter(Boolean).join(", ");
             return (
               <li key={bar.id}>
                 <button
@@ -182,9 +185,9 @@ export default function BarPicker({
                   }}
                 >
                   <span className="block font-semibold">{label}</span>
-                  {bar.address && (
-                    <span className="text-xs opacity-60">{bar.address}</span>
-                  )}
+                  <span className="text-xs opacity-60">
+                    {[bar.address, place].filter(Boolean).join(" · ")}
+                  </span>
                 </button>
               </li>
             );
@@ -230,7 +233,7 @@ export default function BarPicker({
               <li key={item.name}>
                 <button
                   type="button"
-                  className="border border-current/20 px-2.5 py-1 text-13 hover:bg-text/5 focus-visible:bg-text/5"
+                  className="rounded-sm border border-current/20 px-2.5 py-1 text-13 hover:bg-text/5 focus-visible:bg-text/5"
                   onClick={() => onPickDrink(item.name)}
                 >
                   {item.name}
@@ -246,7 +249,7 @@ export default function BarPicker({
         </p>
       )}
       <p id="location-help" className="text-xs opacity-60">
-        Bay Area and Long Beach bars, or any place you type.{" "}
+        Bars across the US, or any place you type.{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"

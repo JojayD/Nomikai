@@ -21,10 +21,13 @@ Nomikai — a drink-counting app with leaderboards and different drinks to try. 
 
 ## Commands
 
+- Shipping: every code change goes through the `ship` skill (`.claude/skills/ship/SKILL.md`, also `/ship`). Read it before branching, committing, or opening a PR.
 - `web/`: `npm run dev` (Turbopack), `npm run build`, `npm run lint`
 - `api/`: `npm run start:dev`, `npm run build`, `npm run test`, `npm run test:e2e`
   (`test:e2e` drives every endpoint against the linked Supabase project with two throwaway users, and deletes them afterwards — it needs the API running)
 - Supabase local stack: `supabase start` / `supabase stop` / `supabase db reset` (Docker required). Studio at http://127.0.0.1:54323, API at 54321, DB at 54322.
+- `api/`: `npm run bars:load` refreshes the `bars` table from OpenStreetMap (50 states + DC). Local by default, `-- --hosted` for hosted;
+  delete `api/.bars-cache/` first to refetch.
 - Drizzle: edit `api/src/db/schema.ts`, then `npm run db:generate` from `api/`. Never `drizzle-kit push`/`migrate` —
   `drizzle/0000_baseline.sql` only records the schema as it already existed and is never executed. The Supabase CLI stays the
   only migration runner, so copy each generated file into `supabase/migrations/` and apply it with `supabase db push`.
