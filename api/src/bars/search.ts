@@ -1,41 +1,44 @@
-import snapshot from './bars.json';
+import { and, between, eq, sql } from 'drizzle-orm';
+import type { Db } from '../db';
+import { bars } from '../db/schema';
 
-export type Bar = {
-  id: string;
-  name: string;
-  city: string | null;
-  address: string | null;
-  lat: number;
-  lon: number;
-  aliases?: string[];
-};
+export type Bar = typeof bars.$inferSelect;
 
-const bars: Bar[] = snapshot;
+export async function barById(db: Db, id: string): Promise<Bar | undefined> {
+  const [bar] = await db.select().from(bars).where(eq(bars.id, id));
+  return bar;
+}
 
-export const barById = (id: string) => bars.find((bar) => bar.id === id);
-
-export function searchBars(query: string): Bar[] {
+// ponytail: sequential scan per keystroke; add a pg_trgm GIN index if it
+// gets slow.
+export async function searchBars(db: Db, query: string): Promise<Bar[]> {
   const q = query.trim().toLowerCase();
   if (!q) return [];
 
-  return bars
-    .map((bar) => {
-      const fields = [bar.name, ...(bar.aliases ?? []), bar.city ?? ''].map(
-        (value) => value.toLowerCase(),
-      );
-      const rank = fields.some((value) => value === q)
-        ? 0
-        : fields.some((value) => value.startsWith(q))
-          ? 1
-          : fields.some((value) => value.includes(q))
-            ? 2
-            : 3;
-      return { bar, rank };
-    })
-    .filter(({ rank }) => rank < 3)
-    .sort((a, b) => a.rank - b.rank || a.bar.name.localeCompare(b.bar.name))
-    .slice(0, 10)
-    .map(({ bar }) => bar);
+  // Joining the aliases means the exact rank only works for single-alias bars.
+  const fields = [
+    sql`lower(${bars.name})`,
+    sql`lower(array_to_string(${bars.aliases}, ' '))`,
+    sql`lower(coalesce(${bars.city}, ''))`,
+  ];
+  const any = (test: (field: (typeof fields)[number]) => unknown) =>
+    sql.join(
+      fields.map((field) => sql`${test(field)}`),
+      sql` or `,
+    );
+  return db
+    .select()
+    .from(bars)
+    .where(any((field) => sql`strpos(${field}, ${q}) > 0`))
+    .orderBy(
+      sql`case when ${any((field) => sql`${field} = ${q}`)} then 0
+        when ${any((field) => sql`strpos(${field}, ${q}) = 1`)} then 1
+        else 2 end`,
+      bars.name,
+      bars.state,
+      bars.city,
+    )
+    .limit(10);
 }
 
 const toRad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -49,13 +52,32 @@ function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
 }
 
-// ponytail: scans the whole snapshot per call; fine at ~1.6k bars, needs a
-// spatial index if the snapshot grows past one metro area.
-export function nearbyBars(lat: number, lng: number, radius = 500): Bar[] {
-  return bars
-    .map((bar) => ({ bar, meters: metersBetween(lat, lng, bar.lat, bar.lon) }))
-    .filter(({ meters }) => meters <= radius)
-    .sort((a, b) => a.meters - b.meters)
-    .slice(0, 10)
-    .map(({ bar }) => bar);
+// ponytail: a lat/lon box on the btree, then exact distances here. The index
+// narrows by latitude only; use PostGIS if a 1 km band of the US gets slow.
+export async function nearbyBars(
+  db: Db,
+  lat: number,
+  lng: number,
+  radius = 500,
+): Promise<(Bar & { distance: number })[]> {
+  // one degree of latitude is about 111 km; longitude shrinks with cos(lat)
+  const dLat = radius / 111_000;
+  const dLon = dLat / Math.cos(toRad(lat));
+  const box = await db
+    .select()
+    .from(bars)
+    .where(
+      and(
+        between(bars.lat, lat - dLat, lat + dLat),
+        between(bars.lon, lng - dLon, lng + dLon),
+      ),
+    );
+  return box
+    .map((bar) => ({
+      ...bar,
+      distance: metersBetween(lat, lng, bar.lat, bar.lon),
+    }))
+    .filter((bar) => bar.distance <= radius)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 10);
 }

@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   type AnyPgColumn,
@@ -266,8 +267,30 @@ export const savedDrinks = pgTable(
   ],
 ).enableRLS();
 
+// Every named bar in the 50 states + DC, loaded from OpenStreetMap by
+// scripts/load-bars.mjs. id is the OSM id (node/123). API-only: RLS on, no
+// policies.
+export const bars = pgTable(
+  'bars',
+  {
+    id: text().primaryKey().notNull(),
+    name: text().notNull(),
+    city: text(),
+    // two-letter code
+    state: text().notNull(),
+    address: text(),
+    lat: doublePrecision().notNull(),
+    lon: doublePrecision().notNull(),
+    aliases: text()
+      .array()
+      .default(sql`'{}'`)
+      .notNull(),
+  },
+  (t) => [index('bars_lat_lon_idx').on(t.lat, t.lon)],
+).enableRLS();
+
 // Bar menus found on the web by the menu agent (src/bars/menu-agent.ts).
-// bar_id is the OSM id from bars.json. API-only: RLS on, no policies.
+// bar_id is the OSM id from the bars table. API-only: RLS on, no policies.
 export const barMenus = pgTable(
   'bar_menus',
   {
