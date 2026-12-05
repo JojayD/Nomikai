@@ -33,14 +33,14 @@ export class BarsController {
 
   @Get()
   list(@Query('q') query: unknown) {
-    return searchBars(typeof query === 'string' ? query : '');
+    return searchBars(this.db, typeof query === 'string' ? query : '');
   }
 
   // POST so the coordinates stay out of URLs and access logs. Nothing is stored.
   @Post('nearby')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(200)
-  nearby(@Body() body: { lat?: unknown; lng?: unknown } | undefined) {
+  async nearby(@Body() body: { lat?: unknown; lng?: unknown } | undefined) {
     const { lat, lng } = body ?? {};
     if (
       typeof lat !== 'number' ||
@@ -53,10 +53,10 @@ export class BarsController {
     // The member is probably standing in one of the closest bars, so the web
     // app starts those menu lookups while the list is still being read. Phone
     // positions are off by tens of metres indoors, hence 75 m and not less.
-    const close = nearbyBars(lat, lng, 75).slice(0, 2);
-    return nearbyBars(lat, lng).map((bar) => ({
+    const found = await nearbyBars(this.db, lat, lng);
+    return found.map(({ distance, ...bar }, index) => ({
       ...bar,
-      prefetch: close.includes(bar),
+      prefetch: index < 2 && distance <= 75,
     }));
   }
 
@@ -68,7 +68,7 @@ export class BarsController {
     @Param('type') type: string,
     @Param('id') id: string,
   ) {
-    const bar = barById(`${type}/${id}`);
+    const bar = await barById(this.db, `${type}/${id}`);
     if (!bar) throw new NotFoundException('Unknown bar.');
 
     // Refresh: menus expire after 30 days. A lookup that failed (API restart,
