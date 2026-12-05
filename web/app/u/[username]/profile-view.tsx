@@ -1,14 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { createElement, useState, type CSSProperties } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ApiError, api, json } from "@/lib/api";
+import { CATEGORIES, RANKS, type Counts, isCounts, level, progressText, rankOf } from "@/lib/achievements";
 import EntryCard, { type EntryRowData } from "../../entry-card";
 import AccountPanel from "../../account-panel";
 import Avatar from "../../avatar";
 
 const PAGE_SIZE = 30;
+
+// Badge ring by rank, 0 (locked) to 6 (Grandmaster). The ring carries the rank.
+const TINT = "color-mix(in srgb, var(--color-accent) 12%, transparent)";
+const RING_1 = "0 0 0 2px var(--color-bg), 0 0 0 3.5px var(--color-accent)";
+const RING_2 = `${RING_1}, 0 0 0 5.5px var(--color-bg), 0 0 0 7px var(--color-accent)`;
+const BADGES: { ring: string; icon?: string; style?: CSSProperties }[] = [
+  { ring: "border border-dashed border-divider", icon: "opacity-40" },
+  { ring: "border border-divider", icon: "opacity-60" },
+  { ring: "border border-current" },
+  { ring: "border border-accent text-accent" },
+  { ring: "border border-accent text-accent", style: { background: TINT, boxShadow: RING_1 } },
+  { ring: "bg-accent text-bg" },
+  { ring: "bg-accent text-bg", style: { boxShadow: RING_2 } },
+];
 
 export type Profile = {
   id: string;
@@ -91,6 +106,15 @@ export default function ProfileView({
       }>(`/profiles/${profile.id}/stats`),
   });
 
+  const achievements = useQuery({
+    queryKey: ["achievements", profile.id],
+    enabled: canSee,
+    queryFn: () => api<Counts>(`/profiles/${profile.id}/achievements`),
+  });
+  // canSee: a disabled query keeps its cached data, so gate it here
+  const counts =
+    canSee && isCounts(achievements.data) ? achievements.data : null;
+
   const entries = useInfiniteQuery({
     queryKey: ["entries", viewerId, profile.id, submittedQ, recommendedOnly],
     enabled: canSee,
@@ -164,6 +188,11 @@ export default function ProfileView({
               @{profile.username}
             </h2>
             {state === "friends" && <span className="kicker">Friends</span>}
+            {counts && (
+              <span className={`kicker ${state === "friends" ? "ml-2" : ""}`}>
+                Level {level(counts)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -258,6 +287,64 @@ export default function ProfileView({
               </div>
             ))}
           </div>
+        )}
+
+        {counts && (
+          <section className="mt-6">
+            <h3 className="kicker">Achievements</h3>
+            {CATEGORIES.map((c) => {
+              const count = counts[c.key];
+              const rank = rankOf(count, c.thresholds);
+              const badge = BADGES[rank];
+              const next = c.thresholds[rank];
+              return (
+                <div
+                  key={c.key}
+                  className={`mt-4 flex items-center gap-3 ${rank === 0 ? "opacity-55" : ""}`}
+                >
+                  <div className="flex w-15 shrink-0 flex-col items-center">
+                    <div
+                      className={`flex size-11 items-center justify-center rounded-full ${badge.ring}`}
+                      style={badge.style}
+                    >
+                      <svg
+                        className={`size-5.5 ${badge.icon ?? ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        {c.icon.map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+                      </svg>
+                    </div>
+                    <div className="mt-2.5 flex gap-1" role="img" aria-label={`Rank ${rank} of 6`}>
+                      {RANKS.map((name, i) => (
+                        <span
+                          key={name}
+                          className={`size-1 rounded-full ${i < rank ? "bg-current" : "border border-divider"}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-extrabold">
+                      {rank ? `${c.name}: ${RANKS[rank - 1]}` : c.name}
+                    </div>
+                    <div className="text-13">{progressText(c, count)}</div>
+                    <div className="mt-1.5 h-1 bg-divider">
+                      <div
+                        className="h-full bg-accent"
+                        style={{ width: `${next ? Math.min(100, (count / next) * 100) : 100}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         )}
       </div>
 

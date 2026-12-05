@@ -132,6 +132,10 @@ try {
   check('GET /drinks includes Lager', !!lager && lager.is_alcoholic === true, lager);
 
   console.log('\n— entries —');
+  r = await api(a, 'GET', `/profiles/${a.id}/achievements`);
+  check('GET /profiles/:id/achievements starts at all zeros',
+    r.status === 200 && ['drinks', 'places', 'nights', 'weeks', 'friends', 'rated'].every((k) => r.body[k] === 0), r);
+
   r = await api(a, 'POST', '/entries', {
     drink_id: lager.id,
     custom_drink_name: null,
@@ -144,6 +148,10 @@ try {
   });
   check('POST /entries with a new night out', r.status === 201 && !!r.body.id, r);
   entryId = r.body.id;
+
+  r = await api(a, 'GET', `/profiles/${a.id}/achievements`);
+  check('achievements count the first entry',
+    r.body?.drinks === 1 && r.body.places === 1 && r.body.rated === 1 && r.body.friends === 0, r);
 
   r = await api(a, 'POST', '/entries', {
     drink_id: lager.id,
@@ -197,6 +205,8 @@ try {
   check('filtered history is also friend-gated → 403', r.status === 403, r);
   r = await api(b, 'GET', `/profiles/${a.id}/stats`);
   check('GET /profiles/:id/stats for a stranger → 403', r.status === 403, r);
+  r = await api(b, 'GET', `/profiles/${a.id}/achievements`);
+  check('GET /profiles/:id/achievements for a stranger → 403', r.status === 403, r);
   r = await api(b, 'GET', `/night-outs/${nightId}`);
   check('GET /night-outs/:id for a stranger → 403', r.status === 403, r);
   r = await api(b, 'GET', '/feed');
@@ -243,6 +253,9 @@ try {
 
   r = await api(b, 'GET', `/profiles/${a.id}/stats`);
   check('friend sees stats', r.body?.total_entries === 1 && r.body.unique_drinks === 1 && r.body.nights_out === 1, r);
+
+  r = await api(b, 'GET', `/profiles/${a.id}/achievements`);
+  check('friend sees achievements, with the friendship counted', r.status === 200 && r.body.friends === 1, r);
 
   r = await api(b, 'GET', '/feed');
   const mine = r.body?.find((e) => e.user_id === a.id);
