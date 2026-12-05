@@ -16,7 +16,7 @@ import { Throttle } from '@nestjs/throttler';
 import { eq, sql } from 'drizzle-orm';
 import { UserEmail, UserId } from './auth.guard';
 import { DB, type Db } from './db';
-import { entries, profiles } from './db/schema';
+import { entries, friendships, profiles } from './db/schema';
 import { jpegFilePipe, photoFileInterceptor } from './photo-upload';
 import { StorageService } from './storage.service';
 import { assertCanSee } from './visibility';
@@ -183,6 +183,28 @@ export class ProfilesController {
         total_entries: sql<number>`count(*)::int`,
         unique_drinks: sql<number>`count(distinct nullif(btrim(${entries.normalizedDrinkName}), ''))::int`,
         nights_out: sql<number>`count(distinct ((${entries.loggedAt} at time zone ${profiles.timezone} - interval '4 hours')::date))::int`,
+      })
+      .from(entries)
+      .innerJoin(profiles, eq(profiles.id, entries.userId))
+      .where(eq(entries.userId, id));
+    return row;
+  }
+
+  /**
+   * One count per achievement category. Ladders and rank names live in the web
+   * app (web/lib/achievements.ts); nothing is stored.
+   */
+  @Get('profiles/:id/achievements')
+  async achievements(@UserId() viewerId: string, @Param('id') id: string) {
+    await assertCanSee(this.db, viewerId, id);
+    const [row] = await this.db
+      .select({
+        drinks: sql<number>`count(distinct nullif(btrim(${entries.normalizedDrinkName}), ''))::int`,
+        places: sql<number>`count(distinct nullif(lower(btrim(${entries.location})), ''))::int`,
+        nights: sql<number>`count(distinct ((${entries.loggedAt} at time zone ${profiles.timezone} - interval '4 hours')::date))::int`,
+        weeks: sql<number>`count(distinct date_trunc('week', ${entries.loggedAt} at time zone ${profiles.timezone}))::int`,
+        friends: sql<number>`(select count(*)::int from ${friendships} where ${friendships.status} = 'accepted' and ${id}::uuid in (${friendships.requesterId}, ${friendships.addresseeId}))`,
+        rated: sql<number>`count(${entries.rating})::int`,
       })
       .from(entries)
       .innerJoin(profiles, eq(profiles.id, entries.userId))

@@ -1,6 +1,6 @@
 # Achievements: PRD
 
-Status: not built. FEATURE_MAP item 2. Issue #96.
+Status: built on feat/achievements, not yet merged. FEATURE_MAP item 2. Issue #96.
 
 ## Goal
 

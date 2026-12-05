@@ -34,11 +34,12 @@ Size: **S** is an evening, **M** is a weekend, **L** needs a plan doc first.
 old column is dropped in a follow-up once production runs the new code.
 Not built: prefilling the last rating when a known drink is picked.
 
-**2. Achievements (S)**
-Badges computed on read from `entries`: first drink, 10 new drinks, 5 bars,
-a drink every week for a month, tried a friend pick. Shown on the profile.
-No table: same pattern as the leaderboard. Add a table only if we ever notify.
-Not built. Spec: `docs/feature/achievements.md`, issue #96.
+**2. Achievements (S): shipped**
+Six categories (Explorer, Bar hopper, Night owl, Regular, Social, Critic) on
+six shared ranks, Novice to Grandmaster. Computed on read by
+`GET /profiles/:id/achievements`; ladders and copy live in
+`web/lib/achievements.ts`. The profile shows the section and a level (0 to 36),
+and the log screen names each rank just reached. No table.
 
 **3. Monthly drink bingo (S)**
 A 4×4 card of catalog drinks picked by a seed of `user_id + month`, so no
