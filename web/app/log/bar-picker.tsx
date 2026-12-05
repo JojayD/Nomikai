@@ -8,6 +8,7 @@ type Bar = {
   id: string;
   name: string;
   city: string | null;
+  state: string;
   address: string | null;
   prefetch?: boolean;
 };
@@ -168,6 +169,8 @@ export default function BarPicker({
         <ul aria-label="Bar suggestions" className="border border-current/20">
           {results.map((bar) => {
             const label = bar.city ? `${bar.name} — ${bar.city}` : bar.name;
+            // The state tells same-named bars apart; it is shown, never saved.
+            const place = [bar.city, bar.state].filter(Boolean).join(", ");
             return (
               <li key={bar.id}>
                 <button
@@ -182,9 +185,9 @@ export default function BarPicker({
                   }}
                 >
                   <span className="block font-semibold">{label}</span>
-                  {bar.address && (
-                    <span className="text-xs opacity-60">{bar.address}</span>
-                  )}
+                  <span className="text-xs opacity-60">
+                    {[bar.address, place].filter(Boolean).join(" · ")}
+                  </span>
                 </button>
               </li>
             );
@@ -246,7 +249,7 @@ export default function BarPicker({
         </p>
       )}
       <p id="location-help" className="text-xs opacity-60">
-        Bay Area and Long Beach bars, or any place you type.{" "}
+        Bars across the US, or any place you type.{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
           target="_blank"
