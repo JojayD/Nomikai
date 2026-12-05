@@ -405,8 +405,13 @@ function LogForm({
     createEntry.reset();
   }
 
+  // Required fields can sit on a hidden step, where the browser's own
+  // "required" check fails without a message, so gate the buttons on them.
+  const ready =
+    !!sel && !!loggedAt && !(nightSel === "__new__" && !newNightName.trim());
+
   function submit() {
-    if (!sel || !userId) return;
+    if (!ready || !sel || !userId) return;
     if (busy || pending) return;
     setCameraOpen(false);
 
@@ -763,7 +768,7 @@ function LogForm({
               type="button"
               className="btn btn-secondary"
               aria-label="Next"
-              disabled={step === 2}
+              disabled={step === 2 || !sel}
               onClick={() => goTo(step + 1)}
             >
               {">"}
@@ -772,7 +777,7 @@ function LogForm({
         )}
         <button
           className="btn btn-primary btn-block mt-6 max-lg:!mt-3"
-          disabled={!sel || busy || !userId}
+          disabled={!ready || busy || !userId}
         >
           {editId ? "Save changes" : "Log it"}
         </button>
