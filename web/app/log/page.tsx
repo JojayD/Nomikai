@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiError, api, json } from "@/lib/api";
+import { type Counts, newRanks } from "@/lib/achievements";
 import { normalizeDrinkName } from "@/lib/normalize";
 import { compressPhoto, photoForm, photoProblem } from "@/lib/photo";
 import Header from "../header";
@@ -264,10 +265,23 @@ function LogForm({
     },
   });
 
+  // Achievement counts, read either side of the write to see which ranks it reached.
+  const fetchCounts = () =>
+    queryClient
+      .fetchQuery({
+        queryKey: ["achievements", userId],
+        queryFn: () => api<Counts>(`/profiles/${userId}/achievements`),
+        staleTime: 0,
+        // retry: false — a failed count must not hold up the entry write
+        retry: false,
+      })
+      .catch(() => null);
+
   const createEntry = useMutation({
     // The id is generated here so the confirmation screen can link to the
     // entry before the write lands.
     mutationFn: async ({ id, fields, photoFile, newNight }: Payload & { id: string }) => {
+      const before = await fetchCounts();
       try {
         await api("/entries", {
           method: "POST",
@@ -292,6 +306,7 @@ function LogForm({
       } catch (error) {
         throw new Error(`Entry saved, but photo failed. Retry or remove the selected photo. ${error instanceof Error ? error.message : ""}`);
       }
+      return newRanks(before, await fetchCounts());
     },
     onSettled: () => queryClient.invalidateQueries(),
     // restore the form with everything intact so retry is one tap
@@ -424,6 +439,13 @@ function LogForm({
           <h2 className="break-words text-32 leading-[1.05] tracking-[-0.03em]">
             {saved.name}
           </h2>
+          <div aria-live="polite">
+            {createEntry.data?.map((line) => (
+              <p key={line} className="mt-3 rounded-md border border-accent px-3 py-2 text-13 text-accent">
+                {line}
+              </p>
+            ))}
+          </div>
           <button
             className="btn btn-primary btn-block mt-6"
             disabled={pending}
