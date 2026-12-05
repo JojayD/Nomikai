@@ -17,7 +17,7 @@ only when a few lines can't do it.
 | Night outs | Group a night's drinks under a named night | `web/app/nights/[id]`, `night_outs` |
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
 | Feed | Friends' drinks with reactions | `web/app/feed.tsx`, `GET /feed` |
-| Profile | Stats, achievements, history search, avatar | `web/app/u/[username]` |
+| Profile | Stats, history search, avatar | `web/app/u/[username]` |
 | Collection | Want to try, drink passport, friend picks | `web/app/collection` |
 | Leaderboard | Weekly board for friends, with opt-out | `web/app/board` |
 | Recap | Weekly recap with a shareable image | `web/app/recap` |
