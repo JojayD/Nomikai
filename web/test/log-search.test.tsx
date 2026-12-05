@@ -48,6 +48,13 @@ test("steps forward and back without losing what was entered", () => {
   expect(hidden(/Where/)).toBe(false);
   fireEvent.change(screen.getByLabelText(/Where/), { target: { value: "Some bar" } });
 
+  // nothing to log yet: no moving on, no saving
+  expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "Log it" })).toHaveProperty("disabled", true);
+  fireEvent.change(screen.getByLabelText("What are you drinking?"), { target: { value: "Test drink" } });
+  fireEvent.click(screen.getByRole("button", { name: /as written/ }));
+  expect(screen.getByRole("button", { name: "Log it" })).toHaveProperty("disabled", false);
+
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText(/2 \/ 3/)).toBeDefined();
   expect(hidden(/Where/)).toBe(true);
