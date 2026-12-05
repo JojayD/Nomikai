@@ -1,5 +1,8 @@
 # Bar menu agent: design
 
+> The bar snapshot described here (`bars.json`, `fetch-bars.mjs`) is superseded
+> by the `bars` table, filled by `npm run bars:load` in `api/`.
+
 Status: built (all four build steps). Hosted needs the `bar_menus` migration and
 either `ANTHROPIC_API_KEY` or OIDC federation (`ANTHROPIC_IDENTITY_TOKEN_FILE`)
 on the Render API service; without both every bar answers `none` and no model

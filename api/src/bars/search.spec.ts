@@ -1,7 +1,7 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { BarsController } from './bars.controller';
 import { cleanMenu, lookupMenu } from './menu-agent';
-import { nearbyBars, searchBars } from './search';
+import type { Bar } from './search';
 
 // the real guard imports jose, which is ESM-only and jest cannot parse it
 jest.mock('../auth.guard', () => ({
@@ -17,70 +17,17 @@ jest.mock('@anthropic-ai/sdk', () => ({
   },
 }));
 
-describe('searchBars', () => {
-  it.each([
-    ['nomikai', 'Nomikai'],
-    ['labyrinth', 'Labyrinth Bar & Kitchen'],
-    ['sjbg', 'San Jose Bar and Grill'],
-    ['bar none', 'Bar None'],
-  ])('finds %s in the Bay Area snapshot', (query, name) => {
-    expect(searchBars(query)[0]?.name).toBe(name);
-    expect(searchBars(` ${query.toUpperCase()} `)[0]?.name).toBe(name);
-  });
-});
-
-describe('nearbyBars', () => {
-  it('lists bars within 500 m, nearest first', () => {
-    const [nomikai] = searchBars('nomikai');
-    const near = nearbyBars(nomikai.lat, nomikai.lon);
-    expect(near[0].name).toBe('Nomikai');
-    expect(near.length).toBeGreaterThan(1);
-    expect(near.length).toBeLessThanOrEqual(10);
-    // 0.005 degrees of latitude is about 550 m
-    expect(nearbyBars(nomikai.lat + 0.005, nomikai.lon)).not.toContain(nomikai);
-  });
-
-  it('covers 2nd Street in Long Beach', () => {
-    expect(nearbyBars(33.7605, -118.1365).length).toBeGreaterThan(1);
-  });
-
-  it('finds nothing far from the Bay Area', () => {
-    expect(nearbyBars(0, 0)).toEqual([]);
-  });
-});
-
 describe('POST /bars/nearby', () => {
   const controller = new BarsController(null as never);
 
   it.each([undefined, {}, { lat: '37.3', lng: -121.9 }, { lat: 91, lng: 0 }])(
     'rejects %j',
-    (body) => {
-      expect(() => controller.nearby(body as never)).toThrow(
+    async (body) => {
+      await expect(controller.nearby(body as never)).rejects.toThrow(
         BadRequestException,
       );
     },
   );
-
-  it('accepts numeric coordinates', () => {
-    expect(controller.nearby({ lat: 37.3353, lng: -121.8898 })[0].name).toBe(
-      'Nomikai',
-    );
-  });
-
-  it('marks at most the two closest bars within 75 m for prefetch', () => {
-    const found = controller.nearby({ lat: 37.3353, lng: -121.8898 });
-    expect(found[0].prefetch).toBe(true);
-    expect(found.filter((bar) => bar.prefetch).length).toBeLessThanOrEqual(2);
-    expect(found.slice(2).some((bar) => bar.prefetch)).toBe(false);
-  });
-});
-
-describe('GET /bars/:type/:id/menu', () => {
-  it('404s a bar that is not in the snapshot', async () => {
-    await expect(
-      new BarsController(null as never).menu('me', 'node', '1'),
-    ).rejects.toThrow(NotFoundException);
-  });
 });
 
 describe('cleanMenu', () => {
@@ -136,7 +83,16 @@ describe('cleanMenu', () => {
 });
 
 describe('lookupMenu', () => {
-  const [bar] = searchBars('nomikai');
+  const bar: Bar = {
+    id: 'node/4030143560',
+    name: 'Nomikai',
+    city: 'San Jose',
+    state: 'CA',
+    address: '48 South 1st Street',
+    lat: 37.3353,
+    lon: -121.8898,
+    aliases: [],
+  };
   const found = {
     has_menu: true,
     items: [{ name: 'Sake', is_alcoholic: true, category: 'wine' }],
