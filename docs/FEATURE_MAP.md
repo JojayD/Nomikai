@@ -40,6 +40,7 @@ six shared ranks, Novice to Grandmaster. Computed on read by
 `GET /profiles/:id/achievements`; ladders and copy live in
 `web/lib/achievements.ts`. The profile shows the section and a level (0 to 36),
 and the log screen names each rank just reached. No table.
+Spec: `docs/feature/achievements.md`, issue #96.
 
 **3. Monthly drink bingo (S): shipped**
 A 4×4 card of catalog drinks in the Bingo tab of `web/app/collection`, computed
