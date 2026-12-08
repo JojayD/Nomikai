@@ -188,6 +188,19 @@ try {
   check((await api(a, `/friendships/${request.body.id}`, 'DELETE')).status, 200, 'unfriend');
   check(await picks(b), [], 'unfriended picks hidden');
 
+  // Bingo marks. Entries go in directly: POST /entries is rate limited per
+  // minute across the suites that share this API.
+  const square = async id => (await api(a, '/bingo')).body.squares.find(s => s.id === id);
+  const [byId, byName] = (await api(a, '/bingo')).body.squares.filter(s => !s.marked);
+  const log = (u, drinkId, name) => db`insert into entries (user_id, drink_id, custom_drink_name, normalized_drink_name)
+    values (${u.id}, ${drinkId}, ${name}, '')`;
+  await log(b, byId.id, null);
+  check((await square(byId.id)).marked, false, "another member's log leaves the bingo square unmarked");
+  await log(a, byId.id, null);
+  check((await square(byId.id)).marked, true, 'logging a card drink by drink_id marks its square');
+  await log(a, null, byName.name);
+  check((await square(byName.id)).marked, true, 'logging a card drink by name marks its square');
+
   await api(a, '/collection/saved', 'PUT', { name: 'Tea' });
   await auth(`/admin/users/${a.id}`, null, 'DELETE');
   check((await db`select * from public.saved_drinks where user_id = ${a.id}`).length, 0, 'account cascade');

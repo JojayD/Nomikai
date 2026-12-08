@@ -173,3 +173,36 @@ test("saving a friend pick links to the Want to try view", async () => {
   fireEvent.click(await screen.findByText("Saved to Want to try"));
   expect(screen.getByRole("button", { name: "Want to try" }).getAttribute("aria-pressed")).toBe("true");
 });
+
+test("bingo shows the 16-square card, links unmarked squares to the log form and calls a line", async () => {
+  // top row marked, plus one stray square that completes nothing
+  let marked = [0, 1, 2, 3, 9];
+  vi.mocked(api).mockImplementation(async (path: string) =>
+    path === "/bingo"
+      ? {
+          month: "2026-12",
+          squares: Array.from({ length: 16 }, (_, i) => ({
+            id: i + 1,
+            name: `Drink & ${i}`,
+            marked: marked.includes(i),
+          })),
+        }
+      : [],
+  );
+  const first = mount(<Collection />);
+  fireEvent.click(screen.getByRole("button", { name: "Bingo" }));
+  expect(await screen.findByText("Bingo!")).toBeDefined();
+  expect(screen.getByText("December 2026")).toBeDefined();
+  expect(screen.getAllByRole("listitem")).toHaveLength(16);
+  expect(
+    screen.getByRole("link", { name: "Log Drink & 5" }).getAttribute("href"),
+  ).toBe("/log?drink=Drink%20%26%205");
+  expect(screen.queryByRole("link", { name: /Drink & 0/ })).toBeNull();
+  first.unmount();
+
+  marked = [0, 1, 2, 9];
+  mount(<Collection />);
+  fireEvent.click(screen.getByRole("button", { name: "Bingo" }));
+  expect(await screen.findByRole("link", { name: "Log Drink & 3" })).toBeDefined();
+  expect(screen.queryByText("Bingo!")).toBeNull();
+});

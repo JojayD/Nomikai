@@ -56,7 +56,7 @@ export default async function Home(props: PageProps<"/">) {
       </div>
       <section className="feed-timeline" aria-label="Drink logs">
         <Link href="/collection" className="block border-b border-divider px-4 py-3 text-13 font-bold lg:mb-6 lg:px-0">
-          My collection · Want to try &amp; Passport
+          My collection · Want to try, Passport &amp; Bingo
         </Link>
         <div className="feed-title hidden">
           <div>

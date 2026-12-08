@@ -543,6 +543,19 @@ try {
   r = await api(b, 'POST', '/friendships', { username: nameA });
   check('after unblock, requests flow again', r.status === 201, r);
 
+  console.log('\n— bingo —');
+  r = await api(null, 'GET', '/bingo');
+  check('GET /bingo without a token → 401', r.status === 401, r);
+  const catalogIds = new Set((await api(a, 'GET', '/drinks')).body.map((d) => d.id));
+  const bingo = async (user) => (await api(user, 'GET', '/bingo')).body;
+  const idSet = (card) => JSON.stringify(card?.squares?.map((s) => s.id).sort((x, y) => x - y));
+  const cardA = await bingo(a);
+  check('GET /bingo has a month and 16 unique catalog drinks',
+    /^\d{4}-\d{2}$/.test(cardA?.month) && cardA.squares.length === 16 &&
+    new Set(cardA.squares.map((s) => s.id)).size === 16 && cardA.squares.every((s) => catalogIds.has(s.id)), cardA);
+  check('GET /bingo is the same on a second call', JSON.stringify(await bingo(a)) === JSON.stringify(cardA), cardA);
+  check("B's card differs from A's", idSet(await bingo(b)) !== idSet(cardA), cardA);
+
   console.log('\n— account deletion —');
   r = await api(a, 'DELETE', '/me');
   check('DELETE /me', r.body?.deleted === true, r);
