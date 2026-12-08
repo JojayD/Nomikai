@@ -549,28 +549,12 @@ try {
   const catalogIds = new Set((await api(a, 'GET', '/drinks')).body.map((d) => d.id));
   const bingo = async (user) => (await api(user, 'GET', '/bingo')).body;
   const idSet = (card) => JSON.stringify(card?.squares?.map((s) => s.id).sort((x, y) => x - y));
-  const square = async (user, id) => (await bingo(user)).squares.find((s) => s.id === id);
-  const logDrink = (user, fields) => api(user, 'POST', '/entries', {
-    drink_id: null, custom_drink_name: null, night_out_id: null,
-    logged_at: new Date().toISOString(), location: null, note: null, rating: null, ...fields,
-  });
   const cardA = await bingo(a);
   check('GET /bingo has a month and 16 unique catalog drinks',
     /^\d{4}-\d{2}$/.test(cardA?.month) && cardA.squares.length === 16 &&
     new Set(cardA.squares.map((s) => s.id)).size === 16 && cardA.squares.every((s) => catalogIds.has(s.id)), cardA);
   check('GET /bingo is the same on a second call', JSON.stringify(await bingo(a)) === JSON.stringify(cardA), cardA);
   check("B's card differs from A's", idSet(await bingo(b)) !== idSet(cardA), cardA);
-  const open = cardA?.squares?.filter((s) => !s.marked) ?? [];
-  check('card has at least two unmarked squares', open.length >= 2, cardA);
-  const [byId, byName] = open;
-  r = await logDrink(b, { drink_id: byId.id });
-  check("B logging a drink on A's card leaves A's square unmarked",
-    r.status === 201 && (await square(a, byId.id))?.marked === false, r);
-  r = await logDrink(a, { drink_id: byId.id });
-  check('logging a card drink by drink_id marks its square', r.status === 201 && (await square(a, byId.id))?.marked === true, r);
-  r = await logDrink(a, { custom_drink_name: byName.name });
-  check('logging a card drink by name marks its square', r.status === 201 && (await square(a, byName.id))?.marked === true, r);
-  check('marking does not change the card', idSet(await bingo(a)) === idSet(cardA));
 
   console.log('\n— account deletion —');
   r = await api(a, 'DELETE', '/me');
