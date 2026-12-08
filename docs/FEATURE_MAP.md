@@ -1,6 +1,6 @@
 # Nomikai feature map
 
-Last updated 2026-12-04. What exists, and what to build next.
+Last updated 2026-12-08. What exists, and what to build next.
 
 Rules for anything new: keep it a fun side project. Compute on read before
 adding a cron, reuse an existing table before adding one, and add a dependency
@@ -18,7 +18,7 @@ only when a few lines can't do it.
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
 | Feed | Friends' drinks with reactions and comments | `web/app/feed.tsx`, `GET /feed` |
 | Profile | Stats, history search, avatar | `web/app/u/[username]` |
-| Collection | Want to try, drink passport, friend picks | `web/app/collection` |
+| Collection | Want to try, drink passport, friend picks, monthly bingo | `web/app/collection` |
 | Leaderboard | Weekly board for friends, with opt-out | `web/app/board` |
 | Recap | Weekly recap with a shareable image | `web/app/recap` |
 
@@ -41,10 +41,13 @@ six shared ranks, Novice to Grandmaster. Computed on read by
 `web/lib/achievements.ts`. The profile shows the section and a level (0 to 36),
 and the log screen names each rank just reached. No table.
 
-**3. Monthly drink bingo (S)**
-A 4×4 card of catalog drinks picked by a seed of `user_id + month`, so no
-storage. Logging a drink on the card marks it. Fills the "different drinks to
-try" half of the app's pitch.
+**3. Monthly drink bingo (S): shipped**
+A 4×4 card of catalog drinks in the Bingo tab of `web/app/collection`, computed
+on read by `GET /bingo`: the 16 catalog drinks with the lowest hash of
+`user_id + month + drink_id` (`api/src/bingo.ts`). The month starts on the 1st
+at 4am in the member's timezone, like the leaderboard. Logging a card drink,
+by name, marks its square; a full row, column or diagonal shows "Bingo!".
+No table.
 
 **4. Pace and water on night outs (S)**
 The night page shows drinks per hour and nudges a water after every few
@@ -123,7 +126,7 @@ shown, "none" when no key is configured. Only works for bars with a menu.
 ## Suggested order
 
 1. Achievements (2): small, visible, no new table. Ratings (1) are shipped.
-2. Bingo (3) and pace/water (4): make nights out more fun.
+2. Pace/water (4): make nights out more fun. Bingo (3) is shipped.
 3. Comments (8): already built, only needs to reach main.
 4. Shared night outs (7): the biggest step up for the "party" in Nomikai.
 5. Installable app (11), then notifications (12).

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthGuard } from './auth.guard';
+import { BingoController } from './bingo.controller';
 import { BlocksController } from './blocks.controller';
 import { BarsController } from './bars/bars.controller';
 import { DbModule } from './db';
@@ -39,6 +40,7 @@ import { CommentsController } from './comments.controller';
     LeaderboardController,
     RecapController,
     CommentsController,
+    BingoController,
   ],
   providers: [
     StorageService,

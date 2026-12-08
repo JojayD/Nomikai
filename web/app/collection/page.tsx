@@ -23,10 +23,20 @@ type Stamp = {
   times_logged: number;
   rating: number | null;
 };
+type Bingo = {
+  month: string | null;
+  squares: { id: number; name: string; marked: boolean }[];
+};
+// The 4 rows, 4 columns and 2 diagonals of the 4x4 card, as square indexes.
+const LINES = [
+  [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
+  [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15],
+  [0, 5, 10, 15], [3, 6, 9, 12],
+];
 
 export default function Collection() {
   const client = useQueryClient();
-  const [view, setView] = useState<"saved" | "passport" | "picks">("saved");
+  const [view, setView] = useState<"saved" | "passport" | "picks" | "bingo">("saved");
   const [name, setName] = useState("");
   const [search, setSearch] = useState("");
   const [recommended, setRecommended] = useState(false);
@@ -45,6 +55,11 @@ export default function Collection() {
     queryFn: () => api<FriendPick[]>("/collection/picks"),
     enabled: view === "picks",
   });
+  const bingo = useQuery({
+    queryKey: ["bingo"],
+    queryFn: () => api<Bingo>("/bingo"),
+    enabled: view === "bingo",
+  });
   const add = useMutation({
     mutationFn: (value: string) =>
       api("/collection/saved", { method: "PUT", ...json({ name: value }) }),
@@ -58,7 +73,9 @@ export default function Collection() {
       api(`/collection/saved/${id}`, { method: "DELETE" }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["saved-drinks"] }),
   });
-  const current = view === "saved" ? saved : view === "passport" ? passport : picks;
+  const current =
+    view === "saved" ? saved : view === "picks" ? picks : view === "bingo" ? bingo : passport;
+  const squares = bingo.data?.squares ?? [];
   const matches = (passport.data ?? []).filter(
     (drink) =>
       (!recommended || drink.rating === 3) &&
@@ -94,6 +111,13 @@ export default function Collection() {
             onClick={() => setView("picks")}
           >
             From friends
+          </button>
+          <button
+            className={`btn ${view === "bingo" ? "btn-primary" : "btn-secondary"}`}
+            aria-pressed={view === "bingo"}
+            onClick={() => setView("bingo")}
+          >
+            Bingo
           </button>
         </div>
         {view === "saved" ? (
@@ -255,6 +279,55 @@ export default function Collection() {
               ))}
             </ul>
           </>
+        ) : view === "bingo" ? (
+          bingo.data &&
+          (squares.length === 0 ? (
+            <p className="py-7 text-13">No bingo card yet. Check back soon.</p>
+          ) : (
+            <div className="mt-5">
+              {bingo.data.month && (
+                <p className="kicker mb-3">
+                  {new Date(`${bingo.data.month}-01`).toLocaleDateString(undefined, {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                </p>
+              )}
+              {LINES.some((line) => line.every((i) => squares[i]?.marked)) && (
+                <p
+                  className="mb-3 rounded-md border border-accent px-3 py-2 text-13 text-accent"
+                  role="status"
+                >
+                  {squares.every((s) => s.marked) ? "Full card!" : "Bingo!"}
+                </p>
+              )}
+              <ul className="grid grid-cols-4 border-l border-t border-divider" aria-label="Bingo card">
+                {squares.map((s) => (
+                  <li
+                    key={s.id}
+                    className={`min-h-20 break-words border-b border-r border-divider text-12 sm:text-13 ${s.marked ? "bg-divider p-1 sm:p-2" : ""}`}
+                  >
+                    {s.marked ? (
+                      <>
+                        <span aria-hidden="true">✓ </span>
+                        {s.name}
+                        <span className="sr-only">, done</span>
+                      </>
+                    ) : (
+                      <Link
+                        className="block h-full p-1 sm:p-2"
+                        aria-label={`Log ${s.name}`}
+                        href={`/log?drink=${encodeURIComponent(s.name)}`}
+                      >
+                        {s.name}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
         ) : (
           <>
             {passport.data?.length === 0 ? (
