@@ -117,6 +117,7 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
 }
 
 /* Posts: photo in a 4:5 frame; note clamped to 3 lines until its button is expanded. */
+.entry-card { overflow-wrap: anywhere; }
 .entry-card .entry-photo { width: 100%; max-width: 472px; margin-inline: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .entry-card .entry-note { display: block; width: 100%; margin-top: 4px; font-size: var(--text-15); text-align: left; }
 .entry-card button.entry-note { cursor: pointer; }
@@ -127,7 +128,6 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
 .feed-timeline .entry-card {
   margin: 14px 12px; padding: 16px;
   border: 0; border-radius: var(--radius-lg); background: var(--color-card);
-  overflow-wrap: anywhere;
 }
 
 /* Keep the compact mobile layout; share the desktop rail across app pages. */

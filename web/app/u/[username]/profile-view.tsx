@@ -167,6 +167,10 @@ export default function ProfileView({
   });
 
   const busy = sendRequest.isPending || accept.isPending || withdraw.isPending;
+  // Only the latest action's error: an old one must not outlive a later success.
+  const failure = [sendRequest, accept, withdraw].reduce((latest, m) =>
+    m.submittedAt > latest.submittedAt ? m : latest
+  ).error;
   const deniedStatus = entries.error instanceof ApiError &&
     (entries.error.status === 401 || entries.error.status === 403)
     ? entries.error.status
@@ -233,6 +237,13 @@ export default function ProfileView({
                   Decline
                 </button>
               </>
+            )}
+            {failure && (
+              <p role="alert" className="mt-3 text-13 font-semibold text-accent">
+                {failure instanceof ApiError && failure.code === "23505"
+                  ? "Already friends, or a request is pending."
+                  : failure.message}
+              </p>
             )}
             <p className="mt-3 text-13 opacity-70">
               Drinks and stats are visible to friends only.

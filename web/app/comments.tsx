@@ -110,8 +110,10 @@ export default function Comments({
               Post
             </button>
           </form>
-          {(add.isError || remove.isError) && (
-            <p role="alert" className="text-xs">Could not save. Try again.</p>
+          {(add.error ?? remove.error) && (
+            <p role="alert" className="text-xs">
+              {(add.error ?? remove.error)!.message}
+            </p>
           )}
         </div>
       )}

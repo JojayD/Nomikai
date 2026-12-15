@@ -20,6 +20,8 @@ const STATUS: Record<string, number> = {
   '22P02': 400, // invalid_text_representation (bad uuid)
   '22007': 400, // invalid_datetime_format
   '22008': 400, // datetime_field_overflow
+  '22021': 400, // character_not_in_repertoire (a NUL byte in text)
+  '42804': 400, // datatype_mismatch (true sent for a number)
 };
 
 /**
@@ -68,6 +70,19 @@ export class PgErrorFilter implements ExceptionFilter {
         code: pg.code,
         message: pg.message,
       });
+      return;
+    }
+
+    // Body-parser failures (payload over 100 kb) are http-errors, not Nest
+    // ones. `expose` is how http-errors marks a message as safe for clients;
+    // Supabase errors also carry a status but must stay a 500.
+    const { status, expose, message } = exception as {
+      status?: unknown;
+      expose?: unknown;
+      message?: unknown;
+    };
+    if (expose === true && typeof status === 'number') {
+      res.status(status).json({ statusCode: status, message });
       return;
     }
 

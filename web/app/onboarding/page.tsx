@@ -1,27 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api, json } from "@/lib/api";
+import { useBrowserTimezone, useTimezones } from "@/lib/timezones";
 import { createClient } from "@/lib/supabase/client";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const detected = useMemo(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
-    []
-  );
-  const timezones = useMemo<string[]>(
-    () =>
-      typeof Intl.supportedValuesOf === "function"
-        ? Intl.supportedValuesOf("timeZone")
-        : [detected],
-    [detected]
-  );
+  const detected = useBrowserTimezone();
+  const timezones = useTimezones(detected);
   const [username, setUsername] = useState("");
-  const [timezone, setTimezone] = useState(detected);
+  // null until picked by hand, so the device's zone shows once it is known.
+  const [picked, setTimezone] = useState<string | null>(null);
+  const timezone = picked ?? detected;
   const [attested, setAttested] = useState(false);
 
   const submit = useMutation({
