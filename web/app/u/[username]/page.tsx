@@ -13,7 +13,7 @@ export default async function ProfilePage(props: PageProps<"/u/[username]">) {
   if (!user) redirect("/login");
 
   const profile = await apiServer<Profile>(
-    `/profiles/${encodeURIComponent(username)}`
+    `/profiles/${encodeURIComponent(username.toLowerCase())}`
   );
   if (!profile) notFound();
 

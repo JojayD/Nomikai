@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api, json } from "@/lib/api";
+import { useTimezones } from "@/lib/timezones";
 import { createClient } from "@/lib/supabase/client";
 import { compressPhoto, photoForm, photoProblem } from "@/lib/photo";
 
@@ -29,25 +30,22 @@ export default function AccountPanel(props: {
   const [optIn, setOptIn] = useState(props.leaderboardOptIn);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const timezones = useMemo<string[]>(
-    () =>
-      typeof Intl.supportedValuesOf === "function"
-        ? Intl.supportedValuesOf("timeZone")
-        : [props.timezone],
-    [props.timezone]
-  );
+  const timezones = useTimezones(props.timezone);
 
   const save = useMutation({
     mutationFn: () =>
-      api("/me", {
+      api<{ username: string }>("/me", {
         method: "PATCH",
         ...json({ username, timezone, leaderboard_opt_in: optIn }),
       }),
     // The profile is rendered by the server component above us.
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
-      router.refresh();
+      // The page lives at /u/<username>: after a rename the old URL is a 404.
+      // Go by the name the API saved, not the field, which may have changed since.
+      if (saved.username === props.username) router.refresh();
+      else router.replace(`/u/${saved.username}`);
     },
   });
 

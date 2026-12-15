@@ -64,6 +64,7 @@ export class StorageService {
 
   async deleteAuthUser(userId: string) {
     const { error } = await this.supabase.auth.admin.deleteUser(userId);
-    if (error) throw error;
+    // Already gone (a second tap, or another tab): the account is deleted either way.
+    if (error && error.status !== 404) throw error;
   }
 }

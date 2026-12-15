@@ -138,6 +138,7 @@ export default function Collection() {
                 value={name}
                 disabled={add.isPending}
                 required
+                maxLength={120}
                 placeholder="Something you’d like to try"
                 onChange={(e) => setName(e.target.value)}
               />

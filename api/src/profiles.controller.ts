@@ -132,10 +132,17 @@ export class ProfilesController {
     const path = `${userId}/avatar.jpg`;
     await this.storage.upload(path, file.buffer, 'image/jpeg');
     // avatar_url stores the storage path; renders go through signed URLs
-    await this.db
+    const [row] = await this.db
       .update(profiles)
       .set({ avatarUrl: path })
-      .where(eq(profiles.id, userId));
+      .where(eq(profiles.id, userId))
+      .returning({ id: profiles.id });
+    if (!row) {
+      // No profile (not onboarded, or deleted): nothing would ever point at
+      // the file or remove it.
+      await this.storage.remove([path]);
+      throw new NotFoundException('No profile');
+    }
     return { avatar_url: path };
   }
 

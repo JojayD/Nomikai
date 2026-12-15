@@ -35,7 +35,13 @@ export async function apiFetch<T>(
     throw new ApiError(
       res.status === 429
         ? "Slow down a moment, then try again."
-        : (body?.message ?? `Request failed (${res.status})`),
+        : body?.code === "23505"
+          ? "That already exists."
+          : body?.code
+            ? // A SQLSTATE means the message is Postgres's own ("violates check
+              // constraint …"): callers switch on the code, nobody should read it.
+              "That could not be saved. A value is too long, missing or not allowed."
+            : (body?.message ?? `Request failed (${res.status})`),
       res.status,
       body?.code
     );
