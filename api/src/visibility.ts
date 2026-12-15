@@ -8,7 +8,8 @@ import { friendships } from './db/schema';
  * `postgres` and bypasses RLS, so every friend-gated read has to ask here.
  */
 export async function isFriendsWith(db: Db, viewerId: string, otherId: string) {
-  if (viewerId === otherId) return true;
+  // Token ids are lowercase; an id from a URL may not be.
+  if (viewerId === otherId.toLowerCase()) return true;
   const [row] = await db
     .select({ ok: sql<number>`1` })
     .from(friendships)

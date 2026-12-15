@@ -519,7 +519,12 @@ function LogForm({
               id="drink"
               className="input"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                // On a full page load autoFocus focuses the field before
+                // hydration, so onFocus never fires; typing asks for the list too.
+                setDrinksWanted(true);
+              }}
               onFocus={() => setDrinksWanted(true)}
               placeholder="Start typing…"
               autoComplete="off"

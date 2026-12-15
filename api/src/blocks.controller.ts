@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -41,6 +42,9 @@ export class BlocksController {
   @Post()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async block(@UserId() userId: string, @Body() body: { blocked_id: string }) {
+    if (typeof body.blocked_id !== 'string') {
+      throw new BadRequestException('blocked_id is required.');
+    }
     await this.db.transaction(async (tx) => {
       await lockProfilePair(tx, userId, body.blocked_id);
       await tx

@@ -69,10 +69,10 @@ export default function Board({ viewerId }: { viewerId: string }) {
                 @{r.username}
               </Link>
               <span className="text-13 tabular-nums">
-                <b>{r.unique_drinks}</b> drinks
+                <b>{r.unique_drinks}</b> {r.unique_drinks === 1 ? "drink" : "drinks"}
               </span>
               <span className="text-13 tabular-nums opacity-70">
-                {r.nights_out} nights
+                {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
               </span>
             </div>
           ))}

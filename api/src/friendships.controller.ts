@@ -110,7 +110,7 @@ export class FriendshipsController {
     if (!addresseeId) {
       if (typeof body.username !== 'string')
         throw new BadRequestException('Enter a username.');
-      const name = body.username.trim().toLowerCase();
+      const name = body.username.trim().replace(/^@/, '').toLowerCase();
       const [target] = await this.db
         .select({ id: profiles.id })
         .from(profiles)

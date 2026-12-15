@@ -70,6 +70,9 @@ export class EntriesController {
     @Query('q') q?: unknown,
     @Query('recommended') recommended?: unknown,
   ) {
+    if (typeof targetId !== 'string') {
+      throw new BadRequestException('user_id is required.');
+    }
     if (q !== undefined && typeof q !== 'string') {
       throw new BadRequestException('Search must be text.');
     }
@@ -141,6 +144,7 @@ export class EntriesController {
   @Post()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   create(@UserId() userId: string, @Body() body: EntryBody) {
+    assertLoggedAt(body.logged_at);
     return this.db.transaction(async (tx) => {
       const nightOutId = await resolveNightOut(tx, userId, body);
       const [row] = await tx
@@ -158,8 +162,9 @@ export class EntriesController {
           // overwritten by the entries_normalized_drink_name trigger
           normalizedDrinkName: '',
         })
-        .returning({ id: entries.id });
-      return row;
+        .returning({ id: entries.id, finite: loggedAtFinite });
+      if (!row.finite) throw new BadRequestException(NOT_A_TIME);
+      return { id: row.id };
     });
   }
 
@@ -170,23 +175,29 @@ export class EntriesController {
     @Param('id') id: string,
     @Body() body: EntryBody,
   ) {
+    assertLoggedAt(body.logged_at);
     return this.db.transaction(async (tx) => {
       const nightOutId = await resolveNightOut(tx, userId, body);
+      const changes = {
+        drinkId: body.drink_id,
+        customDrinkName: body.custom_drink_name,
+        nightOutId,
+        loggedAt: body.logged_at,
+        location: body.location,
+        note: body.note,
+        rating: body.rating,
+      };
+      if (Object.values(changes).every((value) => value === undefined)) {
+        throw new BadRequestException('No entry changes supplied.');
+      }
       const [row] = await tx
         .update(entries)
-        .set({
-          drinkId: body.drink_id,
-          customDrinkName: body.custom_drink_name,
-          nightOutId,
-          loggedAt: body.logged_at,
-          location: body.location,
-          note: body.note,
-          rating: body.rating,
-        })
+        .set(changes)
         .where(and(eq(entries.id, id), eq(entries.userId, userId)))
-        .returning({ id: entries.id });
+        .returning({ id: entries.id, finite: loggedAtFinite });
       if (!row) throw new NotFoundException('No such entry');
-      return row;
+      if (!row.finite) throw new BadRequestException(NOT_A_TIME);
+      return { id: row.id };
     });
   }
 
@@ -265,6 +276,20 @@ export class EntriesController {
       .where(eq(entries.id, id));
     if (!row) throw new NotFoundException('No such entry');
     if (row.userId !== userId) throw new ForbiddenException('Not your entry');
+  }
+}
+
+/**
+ * 'infinity' is a valid timestamptz but no time a drink was had: the feed can
+ * never scroll past it. Postgres parsed the string, so Postgres is asked.
+ */
+const loggedAtFinite = sql<boolean>`isfinite(${entries.loggedAt})`;
+const NOT_A_TIME = 'logged_at must be a time.';
+
+/** The driver throws on a number; absent and null are the column's business. */
+function assertLoggedAt(value: unknown) {
+  if (value != null && typeof value !== 'string') {
+    throw new BadRequestException(NOT_A_TIME);
   }
 }
 

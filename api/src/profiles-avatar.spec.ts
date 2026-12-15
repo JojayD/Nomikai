@@ -24,7 +24,9 @@ const jpeg = readFileSync(join(__dirname, '../test/fixtures/photo.jpg'));
 // Only the update chain the avatar handler touches.
 function fixture() {
   const set = jest.fn((values: { avatarUrl: string }) => ({
-    where: () => Promise.resolve([{ avatarUrl: values.avatarUrl }]),
+    where: () => ({
+      returning: () => Promise.resolve([{ avatarUrl: values.avatarUrl }]),
+    }),
   }));
   const db = { update: () => ({ set }) };
   const storage = { upload: jest.fn(() => Promise.resolve()) };
