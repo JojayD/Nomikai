@@ -1,4 +1,4 @@
-# Sizing standard: desktop
+# Styling guide: desktop
 
 Desktop is 1024px and up (`lg:`). Wide desktop is 1280px and up (`xl:`), which only adds the two-column layouts below.
 Tokens, colours, radius and the type scale are shared with mobile; see [sizing.md](sizing.md). This file covers what differs on desktop.
@@ -24,7 +24,7 @@ Padding 28px 32px 48px, centred. Page header: 26px title (20px on mobile), 20px 
 | board, friends, recap | 800px |
 | log, night | 760px |
 | profile | 1120px |
-| login, onboarding (`.auth-page`) | 520px card, 1px border, 32px side padding, 48px above and below |
+| login, onboarding (`.auth-page`) | 520px card, 1px border, radius 16px, 32px side padding, 48px above and below |
 
 ## Feed
 
@@ -32,8 +32,8 @@ Padding 28px 32px 48px, centred. Page header: 26px title (20px on mobile), 20px 
 | --- | --- | --- |
 | Column (`.feed-timeline`) | max 584px, centred, padding 36px 32px | same |
 | Title row (`.feed-title`) | shown, 24px margin below, 26px heading | same |
-| Card | padding 24px, 14px gap, radius 16px, no side margin | same |
-| Photo | 4:5 frame, max 472px, 16px above, 1px border | same |
+| Card | padding 24px, 14px gap, 1px border, radius 16px, no side margin | same |
+| Photo | 4:5 frame, max 472px, 16px above, 1px border, radius 12px | same |
 | Author avatar | 32px circle, 10px gap to name | same |
 | Meta line | 12px, not uppercase | same |
 | Reaction button | 44px by 44px, 20px emoji | same |
@@ -59,7 +59,7 @@ Inputs stay 42px tall with 15px text.
 | Log details (`.log-details`) | 2 columns, 20px gap | same |
 | Log flow | every step on one page, no sticky step buttons | same |
 | Profile (`.profile-layout`) | one column | 320px overview and account panel + history, 24px gap |
-| Profile photo grid | 4 columns of square tiles, 4px gap | same |
+| Profile photo grid | 4 columns of square tiles, 4px gap, radius 12px | same |
 
 ## Camera
 

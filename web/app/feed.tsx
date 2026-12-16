@@ -3,7 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import EntryCard, { type EntryRowData } from "./entry-card";
+import EntryCard, { type EntryRowData } from "./ui/entry-card";
 
 const PAGE_SIZE = 30;
 

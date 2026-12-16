@@ -3,8 +3,8 @@
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import Header from "../../header";
-import EntryCard, { type EntryRowData } from "../../entry-card";
+import Header from "../../ui/header";
+import EntryCard, { type EntryRowData } from "../../ui/entry-card";
 
 type NightOut = {
   id: string;
@@ -67,15 +67,18 @@ export default function NightOutPage({
               {night.data.location && ` · ${night.data.location}`}
             </div>
           </div>
-          {entries.data?.map((r) => (
-            <EntryCard
-              key={r.id}
-              row={r}
-              editHref={
-                r.user_id === viewerId ? `/log?id=${r.id}` : undefined
-              }
-            />
-          ))}
+          {/* A block, so the card margins collapse as they do in the feed. */}
+          <div>
+            {entries.data?.map((r) => (
+              <EntryCard
+                key={r.id}
+                row={r}
+                editHref={
+                  r.user_id === viewerId ? `/log?id=${r.id}` : undefined
+                }
+              />
+            ))}
+          </div>
           {entries.isSuccess && !entries.data.length && (
             <p className="px-4 text-13 opacity-70">
               No entries in this night out.

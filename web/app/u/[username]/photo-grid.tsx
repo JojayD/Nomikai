@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { relativeTime, type EntryRowData } from "../../entry-card";
+import { relativeTime, type EntryRowData } from "../../ui/entry-card";
+import { box, tile } from "../../ui/styles";
 
 const PAGE_SIZE = 12;
 
@@ -15,7 +16,7 @@ function Tile({ row }: { row: EntryRowData }) {
 
   if (!src)
     return (
-      <div className="aspect-square overflow-hidden border border-divider p-2 text-12 wrap-anywhere">
+      <div className={`${tile} ${box} overflow-hidden p-2 text-12 wrap-anywhere`}>
         <p>Photo unavailable</p>
         <p className="opacity-70">{row.drink_name}</p>
       </div>
@@ -26,14 +27,14 @@ function Tile({ row }: { row: EntryRowData }) {
       href={row.photo_url ?? src}
       target="_blank"
       rel="noreferrer"
-      className="relative block"
+      className="relative block rounded-md"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- private signed URL */}
       <img
         src={src}
         alt={`Photo of ${row.drink_name}, ${relativeTime(row.logged_at)}`}
         loading="lazy"
-        className="aspect-square w-full bg-surface object-cover"
+        className={`${tile} bg-surface object-cover`}
         onLoad={() => setKept(src)}
         onError={() => {
           setKept(null);

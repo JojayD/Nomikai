@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import Avatar from "../avatar";
+import Avatar from "../ui/avatar";
 
 type BoardRow = {
   id: string;
@@ -56,7 +56,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
           {board.data.map((r, i) => (
             <div
               key={r.id}
-              className={`flex items-center gap-3 border-b border-divider px-4 py-3${r.id === viewerId ? " bg-divider" : ""}`}
+              className={`flex items-center gap-3 border-b py-3 ${r.id === viewerId ? "mx-2 my-1 rounded-md border-transparent bg-divider px-2" : "border-divider px-4"}`}
             >
               <span className="w-6 text-15 font-extrabold tabular-nums">
                 {i + 1}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import Avatar from "./avatar";
+import Avatar from "./ui/avatar";
 
 export default function DesktopNav() {
   const pathname = usePathname();

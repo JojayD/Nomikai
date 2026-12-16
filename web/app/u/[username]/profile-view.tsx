@@ -5,9 +5,11 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { ApiError, api, json } from "@/lib/api";
 import { CATEGORIES, RANKS, type Counts, isCounts, level, progressText, rankOf } from "@/lib/achievements";
-import EntryCard, { type EntryRowData } from "../../entry-card";
+import EntryCard, { type EntryRowData } from "../../ui/entry-card";
 import AccountPanel from "../../account-panel";
-import Avatar from "../../avatar";
+import Avatar from "../../ui/avatar";
+import StatCards from "../../ui/stat-cards";
+import { barFill, barTrack } from "../../ui/styles";
 import PhotoGrid from "./photo-grid";
 
 const PAGE_SIZE = 30;
@@ -284,27 +286,13 @@ export default function ProfileView({
         )}
 
         {canSee && stats.data && (
-          <div
-            className="mt-4 grid grid-cols-3 rounded-sm border border-divider"
-          >
-            {(
-              [
-                [stats.data.total_entries, "Entries"],
-                [stats.data.unique_drinks, "Unique drinks"],
-                [stats.data.nights_out, "Nights out"],
-              ] as const
-            ).map(([n, label], i) => (
-              <div
-                key={label}
-                className={`border-divider px-3.5 py-3 ${i < 2 ? "border-r" : ""}`}
-              >
-                <div className="font-extrabold text-26 tabular-nums">
-                  {n}
-                </div>
-                <div className="kicker">{label}</div>
-              </div>
-            ))}
-          </div>
+          <StatCards
+            stats={[
+              [stats.data.total_entries, "Entries"],
+              [stats.data.unique_drinks, "Unique drinks"],
+              [stats.data.nights_out, "Nights out"],
+            ]}
+          />
         )}
 
         {counts && (
@@ -352,9 +340,9 @@ export default function ProfileView({
                       {rank ? `${c.name}: ${RANKS[rank - 1]}` : c.name}
                     </div>
                     <div className="text-13">{progressText(c, count)}</div>
-                    <div className="mt-1.5 h-1 bg-divider">
+                    <div className={`mt-1.5 ${barTrack}`}>
                       <div
-                        className="h-full bg-accent"
+                        className={barFill}
                         style={{ width: `${next ? Math.min(100, (count / next) * 100) : 100}%` }}
                       />
                     </div>

@@ -143,7 +143,7 @@ export default function EntryCard({
 }) {
   return (
     <div
-      className="entry-card border-b border-divider px-4 py-3"
+      className="entry-card"
     >
       <div className="entry-author-row flex items-baseline gap-2">
         {showAuthor && (

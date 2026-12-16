@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import Header from "../header";
+import Header from "../ui/header";
 import Board from "./board";
 
 export default async function BoardPage() {

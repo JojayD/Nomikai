@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { apiServer } from "@/lib/api-server";
 import { createClient } from "@/lib/supabase/server";
-import Header from "./header";
+import Header from "./ui/header";
 import Feed from "./feed";
-import Avatar from "./avatar";
+import Avatar from "./ui/avatar";
 
 export default async function Home(props: PageProps<"/">) {
   // Email-link redirects can land on "/" when the redirect allow-list falls

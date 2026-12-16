@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, test, vi } from "vitest";
-import Avatar from "@/app/avatar";
+import Avatar from "@/app/ui/avatar";
 import AccountPanel from "@/app/account-panel";
 import { api } from "@/lib/api";
 import { photoProblem } from "@/lib/photo";

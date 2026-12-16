@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, test, vi } from "vitest";
 import ProfileView, { type Profile } from "@/app/u/[username]/profile-view";
-import type { EntryRowData } from "@/app/entry-card";
+import type { EntryRowData } from "@/app/ui/entry-card";
 import { ApiError, api } from "@/lib/api";
 
 vi.mock("@/lib/api", async (original) => ({

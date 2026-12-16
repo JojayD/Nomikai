@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, test, vi } from "vitest";
 import LogPage from "@/app/log/page";
 import CameraDialog from "@/app/log/camera-dialog";
-import EntryCard from "@/app/entry-card";
+import EntryCard from "@/app/ui/entry-card";
 import ProfileView from "@/app/u/[username]/profile-view";
 import { ApiError, api } from "@/lib/api";
 

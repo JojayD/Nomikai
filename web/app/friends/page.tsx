@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { api, json } from "@/lib/api";
-import Header from "../header";
-import Avatar from "../avatar";
+import Header from "../ui/header";
+import Avatar from "../ui/avatar";
 
 type FriendshipRow = {
   id: string;
