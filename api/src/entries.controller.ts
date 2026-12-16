@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Throttle } from '@nestjs/throttler';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, or, sql } from 'drizzle-orm';
 import { UserId } from './auth.guard';
 import { DB, type Db } from './db';
 import { drinks, entries, nightOuts } from './db/schema';
@@ -69,6 +69,7 @@ export class EntriesController {
     @Query('offset') offset = '0',
     @Query('q') q?: unknown,
     @Query('recommended') recommended?: unknown,
+    @Query('photos') photos?: unknown,
   ) {
     if (typeof targetId !== 'string') {
       throw new BadRequestException('user_id is required.');
@@ -82,6 +83,9 @@ export class EntriesController {
     }
     if (recommended !== undefined && recommended !== 'true') {
       throw new BadRequestException('Recommended must be true.');
+    }
+    if (photos !== undefined && photos !== 'true') {
+      throw new BadRequestException('Photos must be true.');
     }
     await assertCanSee(this.db, viewerId, targetId);
     const matches = search
@@ -97,6 +101,7 @@ export class EntriesController {
         and(
           eq(entries.userId, targetId),
           recommended === 'true' ? eq(entries.rating, 3) : undefined,
+          photos === 'true' ? isNotNull(entries.photoPath) : undefined,
           matches,
         ),
       )

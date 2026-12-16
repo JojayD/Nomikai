@@ -203,6 +203,8 @@ try {
   check("GET /entries for a stranger → 403", r.status === 403, r);
   r = await api(b, 'GET', `/entries?user_id=${a.id}&q=Lager&recommended=true`);
   check('filtered history is also friend-gated → 403', r.status === 403, r);
+  r = await api(b, 'GET', `/entries?user_id=${a.id}&photos=true`);
+  check('photo grid for a stranger → 403', r.status === 403, r);
   r = await api(b, 'GET', `/profiles/${a.id}/stats`);
   check('GET /profiles/:id/stats for a stranger → 403', r.status === 403, r);
   r = await api(b, 'GET', `/profiles/${a.id}/achievements`);
@@ -234,6 +236,9 @@ try {
   r = await api(b, 'GET', '/friendships');
   check('GET /friendships shows the incoming request with usernames',
     r.body?.[0]?.status === 'pending' && r.body[0].requester.username === nameA, r);
+
+  r = await api(b, 'GET', `/entries?user_id=${a.id}&photos=true`);
+  check('photo grid while the request is pending → 403', r.status === 403, r);
 
   r = await api(a, 'PATCH', `/friendships/${friendshipId}`);
   check('requester cannot accept → 404', r.status === 404, r);
@@ -485,6 +490,28 @@ try {
   r = await history(b, { q: '%_', recommended: 'true' });
   check('friend can search recommended history', r.status === 200 && r.body?.length === 1 && r.body[0].id === cafeId, r);
 
+  for (const id of [cafeId, lastNightId]) {
+    const gridForm = new FormData();
+    gridForm.append('file', new Blob([readFileSync(new URL('./fixtures/photo.jpg', import.meta.url))], { type: 'image/jpeg' }), 'p.jpg');
+    r = await api(a, 'POST', `/entries/${id}/photo`, gridForm);
+    check('upload photo grid fixture', r.status === 201, r);
+  }
+  const isGrid = (res) => res.status === 200 &&
+    JSON.stringify(res.body?.map((e) => e.id)) === JSON.stringify([lastNightId, cafeId]) &&
+    res.body.every((e) => e.photo_url?.includes('token='));
+  r = await history(a, { photos: 'true' });
+  check('photos=true returns only entries with a photo, newest first, signed', isGrid(r), r);
+  for (const [offset, id] of [lastNightId, cafeId, undefined].entries()) {
+    r = await history(a, { photos: 'true', limit: '1', offset: String(offset) });
+    check(`photos=true filters before paging, offset ${offset}`, r.status === 200 && r.body?.length === (id ? 1 : 0) && r.body[0]?.id === id, r);
+  }
+  r = await history(b, { photos: 'true' });
+  check('friend gets the same photo grid', isGrid(r), r);
+  r = await history(a, { photos: 'false' });
+  check('unsupported photos value → 400', r.status === 400, r);
+  r = await api(a, 'GET', `/entries?user_id=${a.id}&photos=true&photos=true`);
+  check('repeated photos values → 400', r.status === 400, r);
+
   r = await api(b, 'DELETE', `/friendships/${friendshipId}`);
   check('DELETE /friendships/:id (unfriend)', r.body?.deleted === true, r);
 
@@ -518,6 +545,8 @@ try {
   check("blocked B cannot see A's entries → 403", r.status === 403, r);
   r = await history(b, { q: 'Golden Hour' });
   check('blocked B cannot search A’s history → 403', r.status === 403, r);
+  r = await history(b, { photos: 'true' });
+  check('blocked B cannot see A’s photo grid → 403', r.status === 403, r);
 
   r = await api(b, 'POST', '/friendships', { username: nameA });
   check('blocked B cannot re-friend → 403', r.status === 403, r);

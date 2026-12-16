@@ -34,6 +34,10 @@ const row = {
   reacted_by_me: false,
 };
 
+// The photo grid shares the endpoint; these tests are about the history requests.
+const isHistory = (path: string) =>
+  typeof path === "string" && path.startsWith("/entries?") && !path.includes("photos=true");
+
 beforeEach(() => vi.mocked(api).mockReset());
 
 function mount(viewerId = "owner", existingClient?: QueryClient) {
@@ -51,7 +55,7 @@ function mount(viewerId = "owner", existingClient?: QueryClient) {
 test("searches all profile pages with trimmed Unicode text and recommended filter", async () => {
   const firstPage = Array.from({ length: 30 }, (_, i) => ({ ...row, id: `entry-${i}` }));
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) return path.includes("offset=30") ? [row] : firstPage;
+    if (isHistory(path)) return path.includes("offset=30") ? [row] : firstPage;
     if (typeof path === "string" && path.startsWith("/profiles/")) return { total_entries: 31, unique_drinks: 1, nights_out: 0 };
     return [];
   });
@@ -64,20 +68,20 @@ test("searches all profile pages with trimmed Unicode text and recommended filte
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
   await waitFor(() => {
     const urls = vi.mocked(api).mock.calls.map(([path]) => path);
-    expect(urls.some((path) => typeof path === "string" && path.startsWith("/entries?") &&
+    expect(urls.some((path) => isHistory(path) &&
       new URLSearchParams(path.split("?")[1]).get("q") === "🍵".repeat(120) &&
       path.includes("recommended=true") && path.includes("offset=0"))).toBe(true);
   });
   expect(vi.mocked(api).mock.calls.some(([path, init]) =>
-    typeof path === "string" && path.startsWith("/entries?") && init?.signal instanceof AbortSignal)).toBe(true);
+    isHistory(path) && init?.signal instanceof AbortSignal)).toBe(true);
   fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
   await waitFor(() => expect(vi.mocked(api).mock.calls.some(([path]) =>
-    typeof path === "string" && path.startsWith("/entries?") && path.includes("offset=30") && path.includes("recommended=true"))).toBe(true));
+    isHistory(path) && path.includes("offset=30") && path.includes("recommended=true"))).toBe(true));
 });
 
 test("rejects search longer than 120 Unicode characters without silently changing its meaning", async () => {
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) return [row];
+    if (isHistory(path)) return [row];
     if (typeof path === "string" && path.startsWith("/profiles/")) return { total_entries: 1, unique_drinks: 1, nights_out: 0 };
     return [];
   });
@@ -89,7 +93,7 @@ test("rejects search longer than 120 Unicode characters without silently changin
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
   expect(screen.getByRole("alert").textContent).toMatch(/120 characters/i);
   expect(vi.mocked(api).mock.calls.filter(([path]) =>
-    typeof path === "string" && path.startsWith("/entries?"))).toHaveLength(1);
+    isHistory(path))).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   expect((screen.getByRole("searchbox", { name: "Search drink history" }) as HTMLInputElement).value).toBe("");
 });
@@ -97,7 +101,7 @@ test("rejects search longer than 120 Unicode characters without silently changin
 test("a new search removes old cards while loading, distinguishes no match, and clears filters", async () => {
   let finish!: (rows: typeof row[]) => void;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       if (path.includes("q=missing")) return new Promise<typeof row[]>((resolve) => { finish = resolve; });
       return [row];
     }
@@ -121,7 +125,7 @@ test("a late response from an earlier search cannot replace the newer results", 
   let finishSlow!: (rows: typeof row[]) => void;
   let slowSignal: AbortSignal | null | undefined;
   vi.mocked(api).mockImplementation(async (path, init) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       const q = new URLSearchParams(path.split("?")[1]).get("q");
       if (q === "slow") {
         slowSignal = init?.signal;
@@ -150,7 +154,7 @@ test("a late response from an earlier search cannot replace the newer results", 
 test("failed refresh keeps same-filter cards with an explicit stale warning and retries", async () => {
   let failRefresh = false;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       if (failRefresh) throw new Error("offline");
       return [row];
     }
@@ -171,7 +175,7 @@ test("failed refresh keeps same-filter cards with an explicit stale warning and 
 test("initial network failure offers a retry without showing an empty-history message", async () => {
   let attempts = 0;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       if (++attempts === 1) throw new Error("offline");
       return [row];
     }
@@ -189,7 +193,7 @@ test("failed next page keeps earlier cards and retries that page", async () => {
   const firstPage = Array.from({ length: 30 }, (_, i) => ({ ...row, id: `entry-${i}` }));
   let nextFails = true;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       if (path.includes("offset=30")) {
         if (nextFails) throw new Error("offline");
         return [{ ...row, id: "last-entry", drink_name: "Last Drink" }];
@@ -216,7 +220,7 @@ test("friend access loss hides cached history after a 403", async () => {
     if (path === "/blocks") return [];
     if (typeof path === "string" && path.startsWith("/entries?")) {
       if (denied) throw new ApiError("Forbidden", 403);
-      return [row];
+      return isHistory(path) ? [row] : [];
     }
     if (typeof path === "string" && path.startsWith("/profiles/")) return { total_entries: 1, unique_drinks: 1, nights_out: 0 };
     return [];
@@ -235,7 +239,7 @@ test("401 hides cached cards and directs the viewer to sign in", async () => {
   vi.mocked(api).mockImplementation(async (path) => {
     if (typeof path === "string" && path.startsWith("/entries?")) {
       if (expired) throw new ApiError("Unauthorized", 401);
-      return [row];
+      return isHistory(path) ? [row] : [];
     }
     if (typeof path === "string" && path.startsWith("/profiles/")) return { total_entries: 1, unique_drinks: 1, nights_out: 0 };
     return [];
@@ -254,7 +258,7 @@ test("denial on one filter conceals another cached filter until fresh access suc
   let holdCachedFilter = false;
   let finishCachedFilter!: (rows: typeof row[]) => void;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       const q = new URLSearchParams(path.split("?")[1]).get("q");
       if (denied && q === "B") throw new ApiError("Forbidden", 403);
       if (holdCachedFilter && q === "A") return new Promise<typeof row[]>((resolve) => { finishCachedFilter = resolve; });
@@ -295,7 +299,7 @@ test("remount after denial cannot show older cached results while access is rech
   let holdDefault = false;
   let finishDefault!: (rows: typeof row[]) => void;
   vi.mocked(api).mockImplementation(async (path) => {
-    if (typeof path === "string" && path.startsWith("/entries?")) {
+    if (isHistory(path)) {
       const q = new URLSearchParams(path.split("?")[1]).get("q");
       if (denied && q === "B") throw new ApiError("Forbidden", 403);
       if (holdDefault && !q) return new Promise<typeof row[]>((resolve) => { finishDefault = resolve; });

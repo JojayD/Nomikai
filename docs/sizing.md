@@ -55,6 +55,8 @@ The camera screen keeps its own literal radii (50%, 24px, 28px).
 | No note or location | post is shorter | post is shorter |
 | Card padding (feed) | 16px | 24px |
 
+Profile photo tile: square, cover, 4px gap, 3 columns on mobile and 4 on desktop.
+
 ## Breakpoints and spacing
 
 Spacing uses Tailwind's 4px scale. One breakpoint at 1024px (`lg:`); at 1280px the feed adds a profile rail and the nav rail widens.

@@ -8,6 +8,7 @@ import { CATEGORIES, RANKS, type Counts, isCounts, level, progressText, rankOf }
 import EntryCard, { type EntryRowData } from "../../entry-card";
 import AccountPanel from "../../account-panel";
 import Avatar from "../../avatar";
+import PhotoGrid from "./photo-grid";
 
 const PAGE_SIZE = 30;
 
@@ -115,32 +116,38 @@ export default function ProfileView({
   const counts =
     canSee && isCounts(achievements.data) ? achievements.data : null;
 
+  // The API orders, gates on friendship, and signs the photo URLs.
+  const fetchEntries = (params: Record<string, string>, signal: AbortSignal) =>
+    api<EntryRowData[]>(
+      `/entries?${new URLSearchParams({ user_id: profile.id, ...params })}`,
+      { signal }
+    ).catch((error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        // Other filter results must not reappear after this view remounts.
+        queryClient.removeQueries({
+          queryKey: ["entries", viewerId, profile.id],
+          type: "inactive",
+        });
+        setAccessDenial({ viewerId, profileId: profile.id, status: error.status });
+      }
+      throw error;
+    });
+
   const entries = useInfiniteQuery({
     queryKey: ["entries", viewerId, profile.id, submittedQ, recommendedOnly],
     enabled: canSee,
     retry: false,
     initialPageParam: 0,
-    // The API orders, gates on friendship, and signs the photo URLs.
-    queryFn: ({ pageParam, signal }) => {
-      const params = new URLSearchParams({
-        user_id: profile.id,
-        limit: String(PAGE_SIZE),
-        offset: String(pageParam),
-      });
-      if (submittedQ) params.set("q", submittedQ);
-      if (recommendedOnly) params.set("recommended", "true");
-      return api<EntryRowData[]>(`/entries?${params}`, { signal }).catch((error) => {
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          // Other filter results must not reappear after this view remounts.
-          queryClient.removeQueries({
-            queryKey: ["entries", viewerId, profile.id],
-            type: "inactive",
-          });
-          setAccessDenial({ viewerId, profileId: profile.id, status: error.status });
-        }
-        throw error;
-      });
-    },
+    queryFn: ({ pageParam, signal }) =>
+      fetchEntries(
+        {
+          limit: String(PAGE_SIZE),
+          offset: String(pageParam),
+          ...(submittedQ && { q: submittedQ }),
+          ...(recommendedOnly && { recommended: "true" }),
+        },
+        signal
+      ),
     getNextPageParam: (last, _all, lastOffset) =>
       last.length < PAGE_SIZE ? null : lastOffset + PAGE_SIZE,
   });
@@ -361,6 +368,9 @@ export default function ProfileView({
 
       {canSee && (
         <div className="profile-history" aria-busy={entries.isFetching}>
+          {!accessDenied && (
+            <PhotoGrid viewerId={viewerId} profileId={profile.id} fetchEntries={fetchEntries} />
+          )}
           <form
             className="border-b border-divider px-4 py-4"
             onSubmit={(event) => {

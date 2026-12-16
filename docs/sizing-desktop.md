@@ -59,6 +59,7 @@ Inputs stay 42px tall with 15px text.
 | Log details (`.log-details`) | 2 columns, 20px gap | same |
 | Log flow | every step on one page, no sticky step buttons | same |
 | Profile (`.profile-layout`) | one column | 320px overview and account panel + history, 24px gap |
+| Profile photo grid | 4 columns of square tiles, 4px gap | same |
 
 ## Camera
 
