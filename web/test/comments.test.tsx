@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, test, vi } from "vitest";
-import Comments from "@/app/comments";
+import Comments from "@/app/ui/comments";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ api, json: (body: unknown) => ({ body }) }));

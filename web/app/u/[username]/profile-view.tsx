@@ -5,9 +5,12 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { ApiError, api, json } from "@/lib/api";
 import { CATEGORIES, RANKS, type Counts, isCounts, level, progressText, rankOf } from "@/lib/achievements";
-import EntryCard, { type EntryRowData } from "../../entry-card";
+import EntryCard, { type EntryRowData } from "../../ui/entry-card";
 import AccountPanel from "../../account-panel";
-import Avatar from "../../avatar";
+import Avatar from "../../ui/avatar";
+import StatCards from "../../ui/stat-cards";
+import { barFill, barTrack } from "../../ui/styles";
+import PhotoGrid from "./photo-grid";
 
 const PAGE_SIZE = 30;
 
@@ -115,32 +118,38 @@ export default function ProfileView({
   const counts =
     canSee && isCounts(achievements.data) ? achievements.data : null;
 
+  // The API orders, gates on friendship, and signs the photo URLs.
+  const fetchEntries = (params: Record<string, string>, signal: AbortSignal) =>
+    api<EntryRowData[]>(
+      `/entries?${new URLSearchParams({ user_id: profile.id, ...params })}`,
+      { signal }
+    ).catch((error) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        // Other filter results must not reappear after this view remounts.
+        queryClient.removeQueries({
+          queryKey: ["entries", viewerId, profile.id],
+          type: "inactive",
+        });
+        setAccessDenial({ viewerId, profileId: profile.id, status: error.status });
+      }
+      throw error;
+    });
+
   const entries = useInfiniteQuery({
     queryKey: ["entries", viewerId, profile.id, submittedQ, recommendedOnly],
     enabled: canSee,
     retry: false,
     initialPageParam: 0,
-    // The API orders, gates on friendship, and signs the photo URLs.
-    queryFn: ({ pageParam, signal }) => {
-      const params = new URLSearchParams({
-        user_id: profile.id,
-        limit: String(PAGE_SIZE),
-        offset: String(pageParam),
-      });
-      if (submittedQ) params.set("q", submittedQ);
-      if (recommendedOnly) params.set("recommended", "true");
-      return api<EntryRowData[]>(`/entries?${params}`, { signal }).catch((error) => {
-        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          // Other filter results must not reappear after this view remounts.
-          queryClient.removeQueries({
-            queryKey: ["entries", viewerId, profile.id],
-            type: "inactive",
-          });
-          setAccessDenial({ viewerId, profileId: profile.id, status: error.status });
-        }
-        throw error;
-      });
-    },
+    queryFn: ({ pageParam, signal }) =>
+      fetchEntries(
+        {
+          limit: String(PAGE_SIZE),
+          offset: String(pageParam),
+          ...(submittedQ && { q: submittedQ }),
+          ...(recommendedOnly && { recommended: "true" }),
+        },
+        signal
+      ),
     getNextPageParam: (last, _all, lastOffset) =>
       last.length < PAGE_SIZE ? null : lastOffset + PAGE_SIZE,
   });
@@ -277,27 +286,13 @@ export default function ProfileView({
         )}
 
         {canSee && stats.data && (
-          <div
-            className="mt-4 grid grid-cols-3 border border-divider"
-          >
-            {(
-              [
-                [stats.data.total_entries, "Entries"],
-                [stats.data.unique_drinks, "Unique drinks"],
-                [stats.data.nights_out, "Nights out"],
-              ] as const
-            ).map(([n, label], i) => (
-              <div
-                key={label}
-                className={`border-divider px-3.5 py-3 ${i < 2 ? "border-r" : ""}`}
-              >
-                <div className="font-extrabold text-26 tabular-nums">
-                  {n}
-                </div>
-                <div className="kicker">{label}</div>
-              </div>
-            ))}
-          </div>
+          <StatCards
+            stats={[
+              [stats.data.total_entries, "Entries"],
+              [stats.data.unique_drinks, "Unique drinks"],
+              [stats.data.nights_out, "Nights out"],
+            ]}
+          />
         )}
 
         {counts && (
@@ -345,9 +340,9 @@ export default function ProfileView({
                       {rank ? `${c.name}: ${RANKS[rank - 1]}` : c.name}
                     </div>
                     <div className="text-13">{progressText(c, count)}</div>
-                    <div className="mt-1.5 h-1 bg-divider">
+                    <div className={`mt-1.5 ${barTrack}`}>
                       <div
-                        className="h-full bg-accent"
+                        className={barFill}
                         style={{ width: `${next ? Math.min(100, (count / next) * 100) : 100}%` }}
                       />
                     </div>
@@ -361,6 +356,9 @@ export default function ProfileView({
 
       {canSee && (
         <div className="profile-history" aria-busy={entries.isFetching}>
+          {!accessDenied && (
+            <PhotoGrid viewerId={viewerId} profileId={profile.id} fetchEntries={fetchEntries} />
+          )}
           <form
             className="border-b border-divider px-4 py-4"
             onSubmit={(event) => {

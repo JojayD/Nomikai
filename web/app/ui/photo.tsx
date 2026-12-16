@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { box } from "./styles";
 
 // Key by URL at the call site so a newly signed URL resets a failed image.
 export default function Photo({
@@ -31,7 +32,7 @@ export default function Photo({
   if (!src || failed)
     return (
       <div
-        className="mt-2 border border-divider p-3 text-13"
+        className={`${box} mt-2 p-3 text-13`}
         role="status"
       >
         <p>Photo unavailable</p>

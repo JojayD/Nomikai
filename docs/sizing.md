@@ -1,4 +1,4 @@
-# Sizing standard
+# Styling guide
 
 Tokens live in `web/app/globals.css` (`@theme static`). Mobile is under 1024px, desktop is 1024px and up.
 Use the token or class; do not write one-off pixel values or colours in components.
@@ -6,7 +6,7 @@ Desktop layout (rail, page widths, columns) is in [sizing-desktop.md](sizing-des
 
 ## Buttons
 
-Square (radius 0). Plain `.btn` is `btn-lg`.
+Rounded (`--radius-md`, 12px). Plain `.btn` is `btn-lg`.
 
 | Class | Min height | Padding | Font | Mobile | Desktop |
 | --- | --- | --- | --- | --- | --- |
@@ -37,23 +37,59 @@ Not on the scale: the camera screen. Tailwind's `text-xs` is still used in place
 
 ## Radius
 
-| Token | Value | Used for |
-| --- | --- | --- |
-| none | 0 | buttons, inputs |
-| `--radius-md` | 8px | desktop nav links, hover tints (`btn-ghost`, dropdown rows) |
-| `--radius-lg` | 16px | feed cards |
-| `--radius-full` | 50% | avatars (desktop feed and rail) |
+Everything boxed has rounded corners. Nothing is square.
+
+| Token | Class | Value | Used for |
+| --- | --- | --- | --- |
+| `--radius-sm` | `rounded-sm` | 8px | chips, bingo squares, dropdown rows, hover tints (`btn-ghost`), desktop nav links, progress bars |
+| `--radius-md` | `rounded-md` | 12px | buttons, inputs, photos, photo tiles, lists, boxes, notices, own leaderboard row |
+| `--radius-lg` | `rounded-lg` | 16px | cards: posts, stats, login and onboarding on desktop |
+| `--radius-full` | `rounded-full` | 50% | avatars (every size, every page), achievement badges |
+
+`rounded-full` is 50%, so it only makes a circle on a square. Use `rounded-sm` for the ends of a thin bar.
 
 The camera screen keeps its own literal radii (50%, 24px, 28px).
 
+## Shared pieces
+
+Components do not write their own border or radius. Use a component or a name from `web/app/ui/styles.ts`; if nothing fits, add it there.
+
+| Component (`web/app/ui/`) | Use it for |
+| --- | --- |
+| `EntryCard` | a logged drink, on any page; includes its reactions, `SaveDrink` and `Comments` |
+| `Avatar` | a member's picture or initial |
+| `Photo` | a drink photo with loading, failed and retry states |
+| `StatCards` | a row of three numbers with labels |
+| `Header` | the top of a page |
+| `SaveDrink` | the "Want to try" button |
+| `Comments` | the comment toggle, list and form |
+
+| Name (`styles.ts`) | Use it for |
+| --- | --- |
+| `box` | a border around one thing, such as the picked drink or a failed photo |
+| `card` | a bordered card, such as one stat |
+| `list`, `listItem` | a dropdown and its rows |
+| `chip` | a small tappable suggestion |
+| `notice` | good news in the accent colour |
+| `tile` | a square photo tile |
+| `barTrack`, `barFill` | a thin progress bar |
+
+`.btn`, `.input`, `.entry-card` and `.auth-page` are classes in `globals.css`.
+
 ## Posts (`.entry-card`)
+
+The same card on every page: `--color-card` background, 1px divider border, 16px corners.
+The card is only slightly lighter than the page, so the border is what separates them.
 
 | Part | Mobile | Desktop |
 | --- | --- | --- |
-| Photo | 4:5 frame, cover, max 472px wide, centred | 4:5 frame, cover, max 472px wide, centred |
+| Photo | 4:5 frame, cover, max 472px wide, centred, 12px corners | same |
 | Note | 3 lines, tap to expand | 3 lines, tap to expand |
 | No note or location | post is shorter | post is shorter |
-| Card padding (feed) | 16px | 24px |
+| Padding | 16px | 24px in the feed, 16px elsewhere |
+| Margin | 14px above and below; 12px sides in the feed, 16px elsewhere | 14px above and below; no side margin in the feed, 16px elsewhere |
+
+Profile photo tile (`tile`): square, cover, 12px corners, 4px gap, 3 columns on mobile and 4 on desktop.
 
 ## Breakpoints and spacing
 
@@ -79,6 +115,5 @@ Every colour is a token; dark values are set under `prefers-color-scheme: dark`.
 | `--color-accent-600` / `-700` | button hover / active | #dd2b0f / #ae1800 | same |
 | `--color-divider` | `border-divider`, `bg-divider` | text 40% | text 34% |
 | `--color-card` | `bg-card` | #fff | #2b2725 |
-| `--color-feed` | `bg-feed` | #e7e5e4 | #141211 |
 
 Exempt: the camera screen (always dark, its own `--camera-*` variables) and `web/app/recap/image/route.tsx` (renders an image, cannot read CSS variables).

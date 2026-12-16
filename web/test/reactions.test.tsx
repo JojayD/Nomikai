@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, test, vi } from "vitest";
-import EntryCard, { type EntryRowData } from "@/app/entry-card";
+import EntryCard, { type EntryRowData } from "@/app/ui/entry-card";
 import { api } from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({ api: vi.fn() }));

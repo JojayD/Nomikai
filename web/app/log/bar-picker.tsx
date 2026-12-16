@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, json } from "@/lib/api";
+import { chip, list, listItem } from "../ui/styles";
 
 type Bar = {
   id: string;
@@ -166,7 +167,7 @@ export default function BarPicker({
         Use my location
       </button>
       {!!results?.length && (
-        <ul aria-label="Bar suggestions" className="border border-current/20">
+        <ul aria-label="Bar suggestions" className={list}>
           {results.map((bar) => {
             const label = bar.city ? `${bar.name} — ${bar.city}` : bar.name;
             // The state tells same-named bars apart; it is shown, never saved.
@@ -175,7 +176,7 @@ export default function BarPicker({
               <li key={bar.id}>
                 <button
                   type="button"
-                  className="w-full rounded-md px-3 py-2 text-left text-13 hover:bg-text/5 focus-visible:bg-text/5"
+                  className={`${listItem} text-13`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onChange(label);
@@ -233,7 +234,7 @@ export default function BarPicker({
               <li key={item.name}>
                 <button
                   type="button"
-                  className="border border-current/20 px-2.5 py-1 text-13 hover:bg-text/5 focus-visible:bg-text/5"
+                  className={chip}
                   onClick={() => onPickDrink(item.name)}
                 >
                   {item.name}

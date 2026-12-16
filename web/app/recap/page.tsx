@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { apiServer } from "@/lib/api-server";
 import { type Recap, weekLabel, yearLabel } from "@/lib/recap";
 import { createClient } from "@/lib/supabase/server";
-import Header from "../header";
+import Header from "../ui/header";
+import StatCards from "../ui/stat-cards";
 import ShareRecap from "./share-recap";
 
 /**
@@ -38,19 +39,7 @@ export default async function RecapPage({
         <h2 className="text-26 tracking-[-0.03em]">
           {year ? `${yearLabel(recap)} in review` : `Week of ${weekLabel(recap)}`}
         </h2>
-        <div
-          className="mt-4 grid grid-cols-3 border border-divider"
-        >
-          {stats.map(([n, label], i) => (
-            <div
-              key={label}
-              className={`border-divider px-3.5 py-3 ${i < 2 ? "border-r" : ""}`}
-            >
-              <div className="text-26 font-extrabold tabular-nums">{n}</div>
-              <div className="kicker">{label}</div>
-            </div>
-          ))}
-        </div>
+        <StatCards stats={stats} />
         {recap.most_reacted && (
           <p className="mt-3 text-13">
             Most loved: <b>{recap.most_reacted.drink_name}</b> ·{" "}

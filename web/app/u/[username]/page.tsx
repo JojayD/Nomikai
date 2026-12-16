@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { apiServer } from "@/lib/api-server";
 import { createClient } from "@/lib/supabase/server";
-import Header from "../../header";
+import Header from "../../ui/header";
 import ProfileView, { type Profile } from "./profile-view";
 
 export default async function ProfilePage(props: PageProps<"/u/[username]">) {
