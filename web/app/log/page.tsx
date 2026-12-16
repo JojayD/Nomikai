@@ -8,7 +8,8 @@ import { ApiError, api, json } from "@/lib/api";
 import { type Counts, newRanks } from "@/lib/achievements";
 import { normalizeDrinkName } from "@/lib/normalize";
 import { compressPhoto, photoForm, photoProblem } from "@/lib/photo";
-import Header from "../header";
+import Header from "../ui/header";
+import { box, list, listItem, notice } from "../ui/styles";
 import BarPicker from "./bar-picker";
 import CameraDialog from "./camera-dialog";
 
@@ -446,7 +447,7 @@ function LogForm({
           </h2>
           <div aria-live="polite">
             {createEntry.data?.map((line) => (
-              <p key={line} className="mt-3 rounded-md border border-accent px-3 py-2 text-13 text-accent">
+              <p key={line} className={`${notice} mt-3`}>
                 {line}
               </p>
             ))}
@@ -496,7 +497,7 @@ function LogForm({
         <fieldset className="contents" disabled={busy || pending}>
         {sel ? (
           <div
-            className="flex items-baseline gap-3 rounded-sm border border-divider px-3.5 py-3"
+            className={`${box} flex items-baseline gap-3 px-3.5 py-3`}
           >
             <span className="mr-auto min-w-0 break-words text-20 font-extrabold tracking-[-0.02em]">
               {sel.name}
@@ -532,13 +533,13 @@ function LogForm({
             />
             {normalizedQuery && (
               <div
-                className="rounded-b-sm border border-t-0 border-divider"
+                className={`${list} mt-1`}
               >
                 {matches.map((m) => (
                   <button
                     key={m.normalized}
                     type="button"
-                    className="block w-full cursor-pointer px-3.5 py-2.5 text-left text-15 rounded-md hover:bg-surface"
+                    className={`${listItem} text-15`}
                     onClick={() => setSel({ drinkId: m.drinkId, name: m.name })}
                   >
                     {m.name}
@@ -555,7 +556,7 @@ function LogForm({
                 {!exactMatch && (
                   <button
                     type="button"
-                    className="block w-full cursor-pointer px-3.5 py-2.5 text-left text-15 rounded-md hover:bg-surface"
+                    className={`${listItem} text-15`}
                     onClick={() => setSel({ drinkId: null, name: query.trim() })}
                   >
                     Log “{query.trim()}” as written
@@ -724,7 +725,7 @@ function LogForm({
                   <img
                     src={photoPreview}
                     alt="Selected photo"
-                    className="max-h-80 w-full rounded-sm object-cover"
+                    className="max-h-80 w-full rounded-md object-cover"
                   />
                   <button type="button" className="btn btn-ghost mt-1 text-13" onClick={() => {
                     setPhoto(null);

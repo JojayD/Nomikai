@@ -1,6 +1,6 @@
 # Nomikai feature map
 
-Last updated 2026-12-08. What exists, and what to build next.
+Last updated 2026-12-15. What exists, and what to build next.
 
 Rules for anything new: keep it a fun side project. Compute on read before
 adding a cron, reuse an existing table before adding one, and add a dependency
@@ -17,7 +17,7 @@ only when a few lines can't do it.
 | Night outs | Group a night's drinks under a named night | `web/app/nights/[id]`, `night_outs` |
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
 | Feed | Friends' drinks with reactions and comments | `web/app/feed.tsx`, `GET /feed` |
-| Profile | Stats, history search, avatar | `web/app/u/[username]` |
+| Profile | Stats, photo grid, history search, avatar | `web/app/u/[username]` |
 | Collection | Want to try, drink passport, friend picks, monthly bingo | `web/app/collection` |
 | Leaderboard | Weekly board for friends, with opt-out | `web/app/board` |
 | Recap | Weekly recap with a shareable image | `web/app/recap` |
@@ -60,9 +60,9 @@ The recap with a year window (`/recap?period=year`): top drink, top bar,
 busiest night, new drinks tried. Reuses `recap.controller.ts` and the
 `next/og` image route.
 
-**6. Photo grid on profiles (S)**
-A grid of the member's drink photos on `/u/[username]`, using the signed URLs
-`StorageService` already returns.
+**6. Photo grid on profiles (S): shipped**
+The member's drink photos on `/u/[username]`, newest first, 12 at a time, from
+`GET /entries?photos=true`. Friends only; tapping one opens the full photo.
 
 ### Medium
 

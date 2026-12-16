@@ -5,8 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { api, json } from "@/lib/api";
 import { normalizeDrinkName } from "@/lib/normalize";
-import Header from "../header";
-import SaveDrink from "../save-drink";
+import Header from "../ui/header";
+import SaveDrink from "../ui/save-drink";
+import { notice } from "../ui/styles";
 
 type SavedDrink = { id: string; name: string; tried: boolean };
 type FriendPick = {
@@ -297,17 +298,17 @@ export default function Collection() {
               )}
               {LINES.some((line) => line.every((i) => squares[i]?.marked)) && (
                 <p
-                  className="mb-3 rounded-md border border-accent px-3 py-2 text-13 text-accent"
+                  className={`${notice} mb-3`}
                   role="status"
                 >
                   {squares.every((s) => s.marked) ? "Full card!" : "Bingo!"}
                 </p>
               )}
-              <ul className="grid grid-cols-4 border-l border-t border-divider" aria-label="Bingo card">
+              <ul className="grid grid-cols-4 gap-1" aria-label="Bingo card">
                 {squares.map((s) => (
                   <li
                     key={s.id}
-                    className={`min-h-20 break-words border-b border-r border-divider text-12 sm:text-13 ${s.marked ? "bg-divider p-1 sm:p-2" : ""}`}
+                    className={`min-h-20 rounded-sm border border-divider break-words text-12 sm:text-13 ${s.marked ? "bg-divider p-1 sm:p-2" : ""}`}
                   >
                     {s.marked ? (
                       <>
@@ -317,7 +318,7 @@ export default function Collection() {
                       </>
                     ) : (
                       <Link
-                        className="block h-full p-1 sm:p-2"
+                        className="block h-full rounded-sm p-1 sm:p-2"
                         aria-label={`Log ${s.name}`}
                         href={`/log?drink=${encodeURIComponent(s.name)}`}
                       >

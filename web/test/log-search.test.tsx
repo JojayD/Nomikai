@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/app/header", () => ({ default: () => null }));
+vi.mock("@/app/ui/header", () => ({ default: () => null }));
 
 test.each(["Vodka", "Vodka Shot"])("prioritizes exact %s over brand and history matches", (name) => {
   const names = ["Absolut", "Ciroc", "Grey Goose", "Ketel One", "Smirnoff", "Tito's"]
