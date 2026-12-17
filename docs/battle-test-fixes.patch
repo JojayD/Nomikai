@@ -1,0 +1,508 @@
+diff --git a/api/src/blocks.controller.ts b/api/src/blocks.controller.ts
+index b2c9822..07ebf8c 100644
+--- a/api/src/blocks.controller.ts
++++ b/api/src/blocks.controller.ts
+@@ -1,4 +1,5 @@
+ import {
++  BadRequestException,
+   Body,
+   Controller,
+   Delete,
+@@ -41,6 +42,9 @@ export class BlocksController {
+   @Post()
+   @Throttle({ default: { limit: 30, ttl: 60_000 } })
+   async block(@UserId() userId: string, @Body() body: { blocked_id: string }) {
++    if (typeof body.blocked_id !== 'string') {
++      throw new BadRequestException('blocked_id is required.');
++    }
+     await this.db.transaction(async (tx) => {
+       await lockProfilePair(tx, userId, body.blocked_id);
+       await tx
+diff --git a/api/src/entries.controller.ts b/api/src/entries.controller.ts
+index 332f2bf..7132ddb 100644
+--- a/api/src/entries.controller.ts
++++ b/api/src/entries.controller.ts
+@@ -70,6 +70,9 @@ export class EntriesController {
+     @Query('q') q?: unknown,
+     @Query('recommended') recommended?: unknown,
+   ) {
++    if (typeof targetId !== 'string') {
++      throw new BadRequestException('user_id is required.');
++    }
+     if (q !== undefined && typeof q !== 'string') {
+       throw new BadRequestException('Search must be text.');
+     }
+@@ -141,6 +144,7 @@ export class EntriesController {
+   @Post()
+   @Throttle({ default: { limit: 30, ttl: 60_000 } })
+   create(@UserId() userId: string, @Body() body: EntryBody) {
++    assertLoggedAt(body.logged_at);
+     return this.db.transaction(async (tx) => {
+       const nightOutId = await resolveNightOut(tx, userId, body);
+       const [row] = await tx
+@@ -158,8 +162,9 @@ export class EntriesController {
+           // overwritten by the entries_normalized_drink_name trigger
+           normalizedDrinkName: '',
+         })
+-        .returning({ id: entries.id });
+-      return row;
++        .returning({ id: entries.id, finite: loggedAtFinite });
++      if (!row.finite) throw new BadRequestException(NOT_A_TIME);
++      return { id: row.id };
+     });
+   }
+ 
+@@ -170,23 +175,29 @@ export class EntriesController {
+     @Param('id') id: string,
+     @Body() body: EntryBody,
+   ) {
++    assertLoggedAt(body.logged_at);
+     return this.db.transaction(async (tx) => {
+       const nightOutId = await resolveNightOut(tx, userId, body);
++      const changes = {
++        drinkId: body.drink_id,
++        customDrinkName: body.custom_drink_name,
++        nightOutId,
++        loggedAt: body.logged_at,
++        location: body.location,
++        note: body.note,
++        rating: body.rating,
++      };
++      if (Object.values(changes).every((value) => value === undefined)) {
++        throw new BadRequestException('No entry changes supplied.');
++      }
+       const [row] = await tx
+         .update(entries)
+-        .set({
+-          drinkId: body.drink_id,
+-          customDrinkName: body.custom_drink_name,
+-          nightOutId,
+-          loggedAt: body.logged_at,
+-          location: body.location,
+-          note: body.note,
+-          rating: body.rating,
+-        })
++        .set(changes)
+         .where(and(eq(entries.id, id), eq(entries.userId, userId)))
+-        .returning({ id: entries.id });
++        .returning({ id: entries.id, finite: loggedAtFinite });
+       if (!row) throw new NotFoundException('No such entry');
+-      return row;
++      if (!row.finite) throw new BadRequestException(NOT_A_TIME);
++      return { id: row.id };
+     });
+   }
+ 
+@@ -268,6 +279,20 @@ export class EntriesController {
+   }
+ }
+ 
++/**
++ * 'infinity' is a valid timestamptz but no time a drink was had: the feed can
++ * never scroll past it. Postgres parsed the string, so Postgres is asked.
++ */
++const loggedAtFinite = sql<boolean>`isfinite(${entries.loggedAt})`;
++const NOT_A_TIME = 'logged_at must be a time.';
++
++/** The driver throws on a number; absent and null are the column's business. */
++function assertLoggedAt(value: unknown) {
++  if (value != null && typeof value !== 'string') {
++    throw new BadRequestException(NOT_A_TIME);
++  }
++}
++
+ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+ 
+ /** Creates the night out when the form asked for a new one; else passes the id through. */
+diff --git a/api/src/friendships.controller.ts b/api/src/friendships.controller.ts
+index d0c00af..a6fdf4a 100644
+--- a/api/src/friendships.controller.ts
++++ b/api/src/friendships.controller.ts
+@@ -110,7 +110,7 @@ export class FriendshipsController {
+     if (!addresseeId) {
+       if (typeof body.username !== 'string')
+         throw new BadRequestException('Enter a username.');
+-      const name = body.username.trim().toLowerCase();
++      const name = body.username.trim().replace(/^@/, '').toLowerCase();
+       const [target] = await this.db
+         .select({ id: profiles.id })
+         .from(profiles)
+diff --git a/api/src/main.ts b/api/src/main.ts
+index b9cef90..625eb21 100644
+--- a/api/src/main.ts
++++ b/api/src/main.ts
+@@ -10,6 +10,12 @@ async function bootstrap() {
+   // it every request carries the proxy's address and all members share one
+   // rate-limit bucket. Too high a number lets a client fake its address.
+   app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0);
++  // Express leaves req.body undefined when nothing was parsed; handlers read
++  // fields off it, so give them an empty object and let validation answer 400.
++  app.use((req: { body?: unknown }, _res: unknown, next: () => void) => {
++    req.body ??= {};
++    next();
++  });
+   app.useGlobalFilters(new PgErrorFilter());
+   app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000' });
+   await app.listen(process.env.PORT ?? 3001);
+diff --git a/api/src/pg-error.filter.ts b/api/src/pg-error.filter.ts
+index 626fff4..32ef7e4 100644
+--- a/api/src/pg-error.filter.ts
++++ b/api/src/pg-error.filter.ts
+@@ -20,6 +20,8 @@ const STATUS: Record<string, number> = {
+   '22P02': 400, // invalid_text_representation (bad uuid)
+   '22007': 400, // invalid_datetime_format
+   '22008': 400, // datetime_field_overflow
++  '22021': 400, // character_not_in_repertoire (a NUL byte in text)
++  '42804': 400, // datatype_mismatch (true sent for a number)
+ };
+ 
+ /**
+@@ -71,6 +73,19 @@ export class PgErrorFilter implements ExceptionFilter {
+       return;
+     }
+ 
++    // Body-parser failures (payload over 100 kb) are http-errors, not Nest
++    // ones. `expose` is how http-errors marks a message as safe for clients;
++    // Supabase errors also carry a status but must stay a 500.
++    const { status, expose, message } = exception as {
++      status?: unknown;
++      expose?: unknown;
++      message?: unknown;
++    };
++    if (expose === true && typeof status === 'number') {
++      res.status(status).json({ statusCode: status, message });
++      return;
++    }
++
+     this.logger.error(exception);
+     res.status(500).json({ statusCode: 500, message: 'Internal server error' });
+   }
+diff --git a/api/src/profiles-avatar.spec.ts b/api/src/profiles-avatar.spec.ts
+index d25b00f..c6051c2 100644
+--- a/api/src/profiles-avatar.spec.ts
++++ b/api/src/profiles-avatar.spec.ts
+@@ -24,7 +24,9 @@ const jpeg = readFileSync(join(__dirname, '../test/fixtures/photo.jpg'));
+ // Only the update chain the avatar handler touches.
+ function fixture() {
+   const set = jest.fn((values: { avatarUrl: string }) => ({
+-    where: () => Promise.resolve([{ avatarUrl: values.avatarUrl }]),
++    where: () => ({
++      returning: () => Promise.resolve([{ avatarUrl: values.avatarUrl }]),
++    }),
+   }));
+   const db = { update: () => ({ set }) };
+   const storage = { upload: jest.fn(() => Promise.resolve()) };
+diff --git a/api/src/profiles.controller.ts b/api/src/profiles.controller.ts
+index cd13e83..9b25c74 100644
+--- a/api/src/profiles.controller.ts
++++ b/api/src/profiles.controller.ts
+@@ -132,10 +132,17 @@ export class ProfilesController {
+     const path = `${userId}/avatar.jpg`;
+     await this.storage.upload(path, file.buffer, 'image/jpeg');
+     // avatar_url stores the storage path; renders go through signed URLs
+-    await this.db
++    const [row] = await this.db
+       .update(profiles)
+       .set({ avatarUrl: path })
+-      .where(eq(profiles.id, userId));
++      .where(eq(profiles.id, userId))
++      .returning({ id: profiles.id });
++    if (!row) {
++      // No profile (not onboarded, or deleted): nothing would ever point at
++      // the file or remove it.
++      await this.storage.remove([path]);
++      throw new NotFoundException('No profile');
++    }
+     return { avatar_url: path };
+   }
+ 
+diff --git a/api/src/storage.service.ts b/api/src/storage.service.ts
+index 2db17cc..029e314 100644
+--- a/api/src/storage.service.ts
++++ b/api/src/storage.service.ts
+@@ -64,6 +64,7 @@ export class StorageService {
+ 
+   async deleteAuthUser(userId: string) {
+     const { error } = await this.supabase.auth.admin.deleteUser(userId);
+-    if (error) throw error;
++    // Already gone (a second tap, or another tab): the account is deleted either way.
++    if (error && error.status !== 404) throw error;
+   }
+ }
+diff --git a/api/src/visibility.ts b/api/src/visibility.ts
+index a6ae9b6..d4a6650 100644
+--- a/api/src/visibility.ts
++++ b/api/src/visibility.ts
+@@ -8,7 +8,8 @@ import { friendships } from './db/schema';
+  * `postgres` and bypasses RLS, so every friend-gated read has to ask here.
+  */
+ export async function isFriendsWith(db: Db, viewerId: string, otherId: string) {
+-  if (viewerId === otherId) return true;
++  // Token ids are lowercase; an id from a URL may not be.
++  if (viewerId === otherId.toLowerCase()) return true;
+   const [row] = await db
+     .select({ ok: sql<number>`1` })
+     .from(friendships)
+diff --git a/web/app/account-panel.tsx b/web/app/account-panel.tsx
+index 6b13979..9f80dff 100644
+--- a/web/app/account-panel.tsx
++++ b/web/app/account-panel.tsx
+@@ -1,9 +1,10 @@
+ "use client";
+ 
+-import { useMemo, useState } from "react";
++import { useState } from "react";
+ import { useMutation, useQueryClient } from "@tanstack/react-query";
+ import { useRouter } from "next/navigation";
+ import { api, json } from "@/lib/api";
++import { useTimezones } from "@/lib/timezones";
+ import { createClient } from "@/lib/supabase/client";
+ import { compressPhoto, photoForm, photoProblem } from "@/lib/photo";
+ 
+@@ -29,25 +30,22 @@ export default function AccountPanel(props: {
+   const [optIn, setOptIn] = useState(props.leaderboardOptIn);
+   const [confirmDelete, setConfirmDelete] = useState(false);
+   const [photoError, setPhotoError] = useState<string | null>(null);
+-  const timezones = useMemo<string[]>(
+-    () =>
+-      typeof Intl.supportedValuesOf === "function"
+-        ? Intl.supportedValuesOf("timeZone")
+-        : [props.timezone],
+-    [props.timezone]
+-  );
++  const timezones = useTimezones(props.timezone);
+ 
+   const save = useMutation({
+     mutationFn: () =>
+-      api("/me", {
++      api<{ username: string }>("/me", {
+         method: "PATCH",
+         ...json({ username, timezone, leaderboard_opt_in: optIn }),
+       }),
+     // The profile is rendered by the server component above us.
+-    onSuccess: () => {
++    onSuccess: (saved) => {
+       queryClient.invalidateQueries({ queryKey: ["me"] });
+       queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+-      router.refresh();
++      // The page lives at /u/<username>: after a rename the old URL is a 404.
++      // Go by the name the API saved, not the field, which may have changed since.
++      if (saved.username === props.username) router.refresh();
++      else router.replace(`/u/${saved.username}`);
+     },
+   });
+ 
+diff --git a/web/app/board/board.tsx b/web/app/board/board.tsx
+index 13141a9..302d9f1 100644
+--- a/web/app/board/board.tsx
++++ b/web/app/board/board.tsx
+@@ -69,10 +69,10 @@ export default function Board({ viewerId }: { viewerId: string }) {
+                 @{r.username}
+               </Link>
+               <span className="text-13 tabular-nums">
+-                <b>{r.unique_drinks}</b> drinks
++                <b>{r.unique_drinks}</b> {r.unique_drinks === 1 ? "drink" : "drinks"}
+               </span>
+               <span className="text-13 tabular-nums opacity-70">
+-                {r.nights_out} nights
++                {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
+               </span>
+             </div>
+           ))}
+diff --git a/web/app/collection/page.tsx b/web/app/collection/page.tsx
+index 018fbc4..17cee16 100644
+--- a/web/app/collection/page.tsx
++++ b/web/app/collection/page.tsx
+@@ -138,6 +138,7 @@ export default function Collection() {
+                 value={name}
+                 disabled={add.isPending}
+                 required
++                maxLength={120}
+                 placeholder="Something you’d like to try"
+                 onChange={(e) => setName(e.target.value)}
+               />
+diff --git a/web/app/comments.tsx b/web/app/comments.tsx
+index 13800e1..afc95e3 100644
+--- a/web/app/comments.tsx
++++ b/web/app/comments.tsx
+@@ -110,8 +110,10 @@ export default function Comments({
+               Post
+             </button>
+           </form>
+-          {(add.isError || remove.isError) && (
+-            <p role="alert" className="text-xs">Could not save. Try again.</p>
++          {(add.error ?? remove.error) && (
++            <p role="alert" className="text-xs">
++              {(add.error ?? remove.error)!.message}
++            </p>
+           )}
+         </div>
+       )}
+diff --git a/web/app/globals.css b/web/app/globals.css
+index b316aad..087cca9 100644
+--- a/web/app/globals.css
++++ b/web/app/globals.css
+@@ -117,6 +117,7 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
+ }
+ 
+ /* Posts: photo in a 4:5 frame; note clamped to 3 lines until its button is expanded. */
++.entry-card { overflow-wrap: anywhere; }
+ .entry-card .entry-photo { width: 100%; max-width: 472px; margin-inline: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+ .entry-card .entry-note { display: block; width: 100%; margin-top: 4px; font-size: var(--text-15); text-align: left; }
+ .entry-card button.entry-note { cursor: pointer; }
+@@ -127,7 +128,6 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
+ .feed-timeline .entry-card {
+   margin: 14px 12px; padding: 16px;
+   border: 0; border-radius: var(--radius-lg); background: var(--color-card);
+-  overflow-wrap: anywhere;
+ }
+ 
+ /* Keep the compact mobile layout; share the desktop rail across app pages. */
+diff --git a/web/app/log/page.tsx b/web/app/log/page.tsx
+index 9d9fd11..6b1fdd5 100644
+--- a/web/app/log/page.tsx
++++ b/web/app/log/page.tsx
+@@ -519,7 +519,12 @@ function LogForm({
+               id="drink"
+               className="input"
+               value={query}
+-              onChange={(e) => setQuery(e.target.value)}
++              onChange={(e) => {
++                setQuery(e.target.value);
++                // On a full page load autoFocus focuses the field before
++                // hydration, so onFocus never fires; typing asks for the list too.
++                setDrinksWanted(true);
++              }}
+               onFocus={() => setDrinksWanted(true)}
+               placeholder="Start typing…"
+               autoComplete="off"
+diff --git a/web/app/onboarding/page.tsx b/web/app/onboarding/page.tsx
+index f1e80a8..6b28a7d 100644
+--- a/web/app/onboarding/page.tsx
++++ b/web/app/onboarding/page.tsx
+@@ -1,27 +1,21 @@
+ "use client";
+ 
+-import { useMemo, useState } from "react";
++import { useState } from "react";
+ import { useMutation, useQueryClient } from "@tanstack/react-query";
+ import { useRouter } from "next/navigation";
+ import { api, json } from "@/lib/api";
++import { useBrowserTimezone, useTimezones } from "@/lib/timezones";
+ import { createClient } from "@/lib/supabase/client";
+ 
+ export default function OnboardingPage() {
+   const router = useRouter();
+   const queryClient = useQueryClient();
+-  const detected = useMemo(
+-    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+-    []
+-  );
+-  const timezones = useMemo<string[]>(
+-    () =>
+-      typeof Intl.supportedValuesOf === "function"
+-        ? Intl.supportedValuesOf("timeZone")
+-        : [detected],
+-    [detected]
+-  );
++  const detected = useBrowserTimezone();
++  const timezones = useTimezones(detected);
+   const [username, setUsername] = useState("");
+-  const [timezone, setTimezone] = useState(detected);
++  // null until picked by hand, so the device's zone shows once it is known.
++  const [picked, setTimezone] = useState<string | null>(null);
++  const timezone = picked ?? detected;
+   const [attested, setAttested] = useState(false);
+ 
+   const submit = useMutation({
+diff --git a/web/app/u/[username]/page.tsx b/web/app/u/[username]/page.tsx
+index 9388f88..971ae14 100644
+--- a/web/app/u/[username]/page.tsx
++++ b/web/app/u/[username]/page.tsx
+@@ -13,7 +13,7 @@ export default async function ProfilePage(props: PageProps<"/u/[username]">) {
+   if (!user) redirect("/login");
+ 
+   const profile = await apiServer<Profile>(
+-    `/profiles/${encodeURIComponent(username)}`
++    `/profiles/${encodeURIComponent(username.toLowerCase())}`
+   );
+   if (!profile) notFound();
+ 
+diff --git a/web/app/u/[username]/profile-view.tsx b/web/app/u/[username]/profile-view.tsx
+index 09f6690..55bbe81 100644
+--- a/web/app/u/[username]/profile-view.tsx
++++ b/web/app/u/[username]/profile-view.tsx
+@@ -167,6 +167,7 @@ export default function ProfileView({
+   });
+ 
+   const busy = sendRequest.isPending || accept.isPending || withdraw.isPending;
++  const failure = sendRequest.error ?? accept.error ?? withdraw.error;
+   const deniedStatus = entries.error instanceof ApiError &&
+     (entries.error.status === 401 || entries.error.status === 403)
+     ? entries.error.status
+@@ -234,6 +235,13 @@ export default function ProfileView({
+                 </button>
+               </>
+             )}
++            {failure && (
++              <p role="alert" className="mt-3 text-13 font-semibold text-accent">
++                {failure instanceof ApiError && failure.code === "23505"
++                  ? "Already friends, or a request is pending."
++                  : failure.message}
++              </p>
++            )}
+             <p className="mt-3 text-13 opacity-70">
+               Drinks and stats are visible to friends only.
+             </p>
+diff --git a/web/lib/api.ts b/web/lib/api.ts
+index 0a0d376..d5da7c8 100644
+--- a/web/lib/api.ts
++++ b/web/lib/api.ts
+@@ -35,7 +35,13 @@ export async function apiFetch<T>(
+     throw new ApiError(
+       res.status === 429
+         ? "Slow down a moment, then try again."
+-        : (body?.message ?? `Request failed (${res.status})`),
++        : body?.code === "23505"
++          ? "That already exists."
++          : body?.code
++            ? // A SQLSTATE means the message is Postgres's own ("violates check
++              // constraint …"): callers switch on the code, nobody should read it.
++              "That could not be saved. A value is too long, missing or not allowed."
++            : (body?.message ?? `Request failed (${res.status})`),
+       res.status,
+       body?.code
+     );
+diff --git a/web/lib/timezones.ts b/web/lib/timezones.ts
+new file mode 100644
+index 0000000..f489702
+--- /dev/null
++++ b/web/lib/timezones.ts
+@@ -0,0 +1,27 @@
++import { useSyncExternalStore } from "react";
++
++// The server's and the browser's Intl answers can differ (another ICU version,
++// another zone), and rendering both breaks hydration. Both hooks give a fixed
++// answer on the server and while hydrating, and the browser's own after that.
++const noZones: string[] = [];
++let zones: string[] | undefined;
++const browserZones = () =>
++  (zones ??=
++    typeof Intl.supportedValuesOf === "function"
++      ? Intl.supportedValuesOf("timeZone")
++      : noZones);
++const serverZones = () => noZones;
++const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
++const serverZone = () => "UTC";
++const subscribeNever = () => () => {};
++
++/** The zones to offer in a picker; just `fallback` until the browser's list is known. */
++export function useTimezones(fallback: string) {
++  const listed = useSyncExternalStore(subscribeNever, browserZones, serverZones);
++  return listed.length ? listed : [fallback];
++}
++
++/** The device's zone; "UTC" on the server and while hydrating. */
++export function useBrowserTimezone() {
++  return useSyncExternalStore(subscribeNever, browserZone, serverZone);
++}
