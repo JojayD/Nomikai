@@ -106,7 +106,7 @@ try {
   for (const role of ['anon', 'authenticated']) {
     const grants = await db`select table_name, column_name from information_schema.column_privileges
       where table_schema = 'public' and grantee = ${role}
-      and table_name in ('profiles', 'drinks', 'entries', 'night_outs', 'friendships', 'blocks', 'reactions', 'saved_drinks')
+      and table_name in ('profiles', 'drinks', 'entries', 'night_outs', 'friendships', 'blocks', 'reactions', 'saved_drinks', 'night_out_members')
       and privilege_type in ('INSERT', 'UPDATE')`;
     check(grants.length, 0, `${role} has no legacy table or column write grants`);
   }

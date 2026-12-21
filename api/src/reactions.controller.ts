@@ -1,17 +1,10 @@
-import {
-  Controller,
-  Delete,
-  Inject,
-  NotFoundException,
-  Param,
-  Put,
-} from '@nestjs/common';
+import { Controller, Delete, Inject, Param, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { and, eq } from 'drizzle-orm';
 import { UserId } from './auth.guard';
 import { DB, type Db } from './db';
-import { entries, reactions } from './db/schema';
-import { assertCanSee } from './visibility';
+import { reactions } from './db/schema';
+import { assertCanSeeEntry } from './visibility';
 
 /** F6: one reaction type, toggled with PUT/DELETE. Both are idempotent. */
 @Controller('entries/:id/reaction')
@@ -21,12 +14,7 @@ export class ReactionsController {
   @Put()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async react(@UserId() userId: string, @Param('id') entryId: string) {
-    const [entry] = await this.db
-      .select({ userId: entries.userId })
-      .from(entries)
-      .where(eq(entries.id, entryId));
-    if (!entry) throw new NotFoundException('No such entry');
-    await assertCanSee(this.db, userId, entry.userId);
+    await assertCanSeeEntry(this.db, userId, entryId);
     await this.db
       .insert(reactions)
       .values({ entryId, userId })

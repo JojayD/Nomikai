@@ -20,11 +20,11 @@ import { Throttle } from '@nestjs/throttler';
 import { and, desc, eq, isNotNull, or, sql } from 'drizzle-orm';
 import { UserId } from './auth.guard';
 import { DB, type Db } from './db';
-import { drinks, entries, nightOuts } from './db/schema';
+import { drinks, entries, nightOutMembers, nightOuts } from './db/schema';
 import { entryQuery, withSignedUrls } from './entry-rows';
 import { jpegFilePipe, photoFileInterceptor } from './photo-upload';
 import { StorageService } from './storage.service';
-import { assertCanSee } from './visibility';
+import { assertCanSee, nightCanLog, notBlocked } from './visibility';
 import { pageNumber } from './pagination';
 
 type EntryBody = {
@@ -152,6 +152,7 @@ export class EntriesController {
     assertLoggedAt(body.logged_at);
     return this.db.transaction(async (tx) => {
       const nightOutId = await resolveNightOut(tx, userId, body);
+      if (nightOutId) await assertCanLogTo(tx, userId, nightOutId);
       const [row] = await tx
         .insert(entries)
         .values({
@@ -182,7 +183,19 @@ export class EntriesController {
   ) {
     assertLoggedAt(body.logged_at);
     return this.db.transaction(async (tx) => {
+      const owned = and(eq(entries.id, id), eq(entries.userId, userId));
+      // Locked so a host removing this person can't race the save.
+      const [stored] = await tx
+        .select({ nightOutId: entries.nightOutId })
+        .from(entries)
+        .where(owned)
+        .for('update');
+      if (!stored) throw new NotFoundException('No such entry');
       const nightOutId = await resolveNightOut(tx, userId, body);
+      // An unchanged night is not re-checked: someone who left can still fix a typo.
+      if (nightOutId && nightOutId.toLowerCase() !== stored.nightOutId) {
+        await assertCanLogTo(tx, userId, nightOutId);
+      }
       const changes = {
         drinkId: body.drink_id,
         customDrinkName: body.custom_drink_name,
@@ -198,9 +211,8 @@ export class EntriesController {
       const [row] = await tx
         .update(entries)
         .set(changes)
-        .where(and(eq(entries.id, id), eq(entries.userId, userId)))
+        .where(owned)
         .returning({ id: entries.id, finite: loggedAtFinite });
-      if (!row) throw new NotFoundException('No such entry');
       if (!row.finite) throw new BadRequestException(NOT_A_TIME);
       return { id: row.id };
     });
@@ -299,6 +311,40 @@ function assertLoggedAt(value: unknown) {
 }
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/**
+ * Only the host or a joined member may put a drink in a night, and only until
+ * its late-drinks window ends. The member row is locked FOR SHARE so a removal
+ * waits for this save, then ungroups the drink.
+ */
+async function assertCanLogTo(tx: Tx, userId: string, nightId: string) {
+  const NOT_IN = 'You are not in this night out.';
+  const [night] = await tx
+    .select({
+      hostId: nightOuts.userId,
+      canLog: nightCanLog,
+      hostOk: notBlocked(userId, sql`night_outs.user_id`),
+    })
+    .from(nightOuts)
+    .where(eq(nightOuts.id, nightId));
+  if (!night) throw new ForbiddenException(NOT_IN);
+  if (night.hostId !== userId) {
+    const [member] = await tx
+      .select({ status: nightOutMembers.status })
+      .from(nightOutMembers)
+      .where(
+        and(
+          eq(nightOutMembers.nightOutId, nightId),
+          eq(nightOutMembers.userId, userId),
+        ),
+      )
+      .for('share');
+    if (member?.status !== 'joined' || !night.hostOk) {
+      throw new ForbiddenException(NOT_IN);
+    }
+  }
+  if (!night.canLog) throw new ForbiddenException('This night out is closed.');
+}
 
 /** Creates the night out when the form asked for a new one; else passes the id through. */
 async function resolveNightOut(
