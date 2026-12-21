@@ -4,6 +4,7 @@ import { apiServer } from "@/lib/api-server";
 import { createClient } from "@/lib/supabase/server";
 import Header from "./ui/header";
 import Feed from "./feed";
+import NightsStrip from "./nights-strip";
 import Avatar from "./ui/avatar";
 
 export default async function Home(props: PageProps<"/">) {
@@ -55,6 +56,7 @@ export default async function Home(props: PageProps<"/">) {
         />
       </div>
       <section className="feed-timeline" aria-label="Drink logs">
+        <NightsStrip />
         <Link href="/collection" className="block border-b border-divider px-4 py-3 text-13 font-bold lg:mb-6 lg:px-0">
           My collection · Want to try, Passport &amp; Bingo
         </Link>

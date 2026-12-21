@@ -123,6 +123,8 @@ export const nightOuts = pgTable(
     })
       .defaultNow()
       .notNull(),
+    // set only when the host ends a shared night early
+    endedAt: timestamp('ended_at', { withTimezone: true, mode: 'string' }),
     createdAt: timestamp('created_at', {
       withTimezone: true,
       mode: 'string',
@@ -141,8 +143,6 @@ export const nightOuts = pgTable(
       foreignColumns: [profiles.id],
       name: 'night_outs_user_id_fkey',
     }).onDelete('cascade'),
-    // target of the composite FK from entries
-    unique('night_outs_id_user_id_key').on(t.id, t.userId),
     check(
       'night_outs_name_check',
       sql`(char_length(name) >= 1) AND (char_length(name) <= 80)`,
@@ -163,6 +163,41 @@ export const nightOuts = pgTable(
       for: 'delete',
       using: sql`${uid} = user_id`,
     }),
+  ],
+).enableRLS();
+
+// Shared night outs: the host is night_outs.user_id and never has a row here.
+// API-only table: RLS is on with no policies.
+export const nightOutMembers = pgTable(
+  'night_out_members',
+  {
+    nightOutId: uuid('night_out_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    status: text().default('invited').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({
+      columns: [t.nightOutId, t.userId],
+      name: 'night_out_members_pkey',
+    }),
+    index('night_out_members_user_idx').on(t.userId),
+    foreignKey({
+      columns: [t.nightOutId],
+      foreignColumns: [nightOuts.id],
+      name: 'night_out_members_night_out_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.userId],
+      foreignColumns: [profiles.id],
+      name: 'night_out_members_user_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'night_out_members_status_check',
+      sql`status in ('invited', 'joined', 'left', 'declined', 'removed')`,
+    ),
   ],
 ).enableRLS();
 
@@ -209,10 +244,11 @@ export const entries = pgTable(
       foreignColumns: [profiles.id],
       name: 'entries_user_id_fkey',
     }).onDelete('cascade'),
-    // an entry can only point at its own user's night out
+    index('entries_night_out_idx').on(t.nightOutId),
+    // who may log to a night is the API's check (assertCanLogTo)
     foreignKey({
-      columns: [t.nightOutId, t.userId],
-      foreignColumns: [nightOuts.id, nightOuts.userId],
+      columns: [t.nightOutId],
+      foreignColumns: [nightOuts.id],
       name: 'entries_night_out_fk',
     }).onDelete('set null'),
     check(
