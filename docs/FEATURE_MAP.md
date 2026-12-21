@@ -1,6 +1,6 @@
 # Nomikai feature map
 
-Last updated 2026-12-15. What exists, and what to build next.
+Last updated 2026-12-18. What exists, and what to build next.
 
 Rules for anything new: keep it a fun side project. Compute on read before
 adding a cron, reuse an existing table before adding one, and add a dependency
@@ -14,7 +14,7 @@ only when a few lines can't do it.
 | Log a drink | Catalog search, custom names, photo (camera or file), note, three-state rating | `web/app/log`, `POST /entries` |
 | Drink catalog | Curated drinks, spirits and branded shots | `drinks` table, migrations |
 | Bars | US-wide OSM bar search, nearby bars by location, menu chips from the menu agent | `api/src/bars`, `bars` (filled by `npm run bars:load`), `bar_menus` |
-| Night outs | Group a night's drinks under a named night | `web/app/nights/[id]`, `night_outs` |
+| Night outs | Group a night's drinks under a named night; invite friends into one shared timeline and tally | `web/app/nights/[id]`, `web/app/nights/new`, `night_outs`, `night_out_members` |
 | Friends | Invite links, requests, unfriend, block | `web/app/friends`, `web/app/add/[code]` |
 | Feed | Friends' drinks with reactions and comments | `web/app/feed.tsx`, `GET /feed` |
 | Profile | Stats, photo grid, history search, avatar | `web/app/u/[username]` |
@@ -65,10 +65,12 @@ The member's drink photos on `/u/[username]`, newest first, 12 at a time, from
 
 ### Medium
 
-**7. Shared night outs (M)**
+**7. Shared night outs (M): built, not shipped**
 Friends join one night: combined tally, everyone's drinks in one timeline.
-Needs a `night_out_members` table and a visibility check in `visibility.ts`
-(members see each other's entries for that night even if they aren't friends).
+A `night_out_members` table and the checks in `visibility.ts` (`nightFor`,
+`assertCanSeeEntry`): members see each other's entries for that night even if
+they aren't friends. The host starts it and invites friends; it closes by
+itself after 8 hours. Spec: `docs/feature/shared-night-outs.md`.
 
 **8. Comments on entries (M): built**
 Comments under every entry card (`web/app/comments.tsx`,
@@ -128,5 +130,5 @@ shown, "none" when no key is configured. Only works for bars with a menu.
 1. Achievements (2): small, visible, no new table. Ratings (1) are shipped.
 2. Pace/water (4): make nights out more fun. Bingo (3) is shipped.
 3. Comments (8): already built, only needs to reach main.
-4. Shared night outs (7): the biggest step up for the "party" in Nomikai.
+4. Shared night outs (7): built, only needs to reach main.
 5. Installable app (11), then notifications (12).

@@ -13,27 +13,17 @@ import { Throttle } from '@nestjs/throttler';
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { UserId } from './auth.guard';
 import { DB, type Db } from './db';
-import { comments, entries, profiles } from './db/schema';
-import { assertCanSee } from './visibility';
+import { comments, profiles } from './db/schema';
+import { assertCanSeeEntry, notBlocked } from './visibility';
 
 /** Comments follow the entry: whoever may see the entry may read and write them. */
 @Controller('entries/:id/comments')
 export class CommentsController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  private async entryOwner(viewerId: string, entryId: string) {
-    const [entry] = await this.db
-      .select({ userId: entries.userId })
-      .from(entries)
-      .where(eq(entries.id, entryId));
-    if (!entry) throw new NotFoundException('No such entry');
-    await assertCanSee(this.db, viewerId, entry.userId);
-    return entry.userId;
-  }
-
   @Get()
   async list(@UserId() viewerId: string, @Param('id') entryId: string) {
-    await this.entryOwner(viewerId, entryId);
+    await assertCanSeeEntry(this.db, viewerId, entryId);
     return (
       this.db
         .select({
@@ -49,9 +39,7 @@ export class CommentsController {
           and(
             eq(comments.entryId, entryId),
             // two friends of the author may have blocked each other
-            sql`not exists (select 1 from blocks b
-              where (b.blocker_id, b.blocked_id) in
-                ((${viewerId}::uuid, ${comments.userId}), (${comments.userId}, ${viewerId}::uuid)))`,
+            notBlocked(viewerId, comments.userId),
           ),
         )
         .orderBy(asc(comments.createdAt))
@@ -70,7 +58,7 @@ export class CommentsController {
     if (typeof body?.body !== 'string') {
       throw new BadRequestException('body must be text');
     }
-    await this.entryOwner(userId, entryId);
+    await assertCanSeeEntry(this.db, userId, entryId);
     // length is the table's check constraint (PgErrorFilter turns it into a 400)
     const [row] = await this.db
       .insert(comments)

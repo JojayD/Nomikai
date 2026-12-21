@@ -72,6 +72,8 @@ function LogLoader() {
   const params = useSearchParams();
   const editId = params.get("id");
   const prefill = params.get("drink")?.trim() ?? "";
+  // "Log a drink here" on a night's page
+  const night = params.get("night");
   const entry = useQuery({
     queryKey: ["entry", editId],
     queryFn: () => api<EntryRow>(`/entries/${editId}`),
@@ -99,17 +101,19 @@ function LogLoader() {
       </main>
     );
   }
-  return <LogForm key={editId ?? prefill} editId={editId} entry={entry.data ?? null} prefill={prefill} />;
+  return <LogForm key={`${editId ?? prefill}:${night}`} editId={editId} entry={entry.data ?? null} prefill={prefill} night={night} />;
 }
 
 function LogForm({
   editId,
   entry,
   prefill,
+  night,
 }: {
   editId: string | null;
   entry: EntryRow | null;
   prefill: string;
+  night: string | null;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -185,25 +189,37 @@ function LogForm({
   const [removePhoto, setRemovePhoto] = useState(false);
 
   // Night out (F12): "" = none, "__new__" = create one at save time.
-  const [nightSel, setNightSel] = useState(entry?.night_out_id ?? "");
+  const [nightSel, setNightSel] = useState(entry?.night_out_id ?? night ?? "");
   const [newNightName, setNewNightName] = useState("");
   const [newNightLoc, setNewNightLoc] = useState("");
   const nights = useQuery({
     queryKey: ["night-outs"],
-    enabled: showDetails && !!userId,
-    queryFn: () => {
+    enabled: (showDetails || !!night) && !!userId,
+    queryFn: async () => {
       const since = new Date();
       since.setDate(since.getDate() - 7);
-      return api<{ id: string; name: string }[]>(
+      const rows = await api<{ id: string; name: string; can_log?: boolean }[]>(
         `/night-outs?since=${encodeURIComponent(since.toISOString())}`
       );
+      // a closed shared night takes no more drinks
+      return rows.filter((n) => n.can_log !== false);
     },
   });
-  // Editing an entry whose night out is older than the 7-day window: keep it
-  // selectable rather than silently dropping the assignment.
+  // The entry's own night, or the one in ?night=, may be missing from the
+  // list (older than 7 days, or closed): keep it selectable rather than
+  // silently dropping the assignment.
+  const pinned = entry?.night_out_id ?? night;
   const nightOptions =
-    entry?.night_out_id && !nights.data?.some((n) => n.id === entry.night_out_id)
-      ? [{ id: entry.night_out_id, name: entry.night_out_name ?? "…" }, ...(nights.data ?? [])]
+    pinned && !nights.data?.some((n) => n.id === pinned)
+      ? [
+          {
+            id: pinned,
+            name:
+              (pinned === entry?.night_out_id && entry.night_out_name) ||
+              "This night out",
+          },
+          ...(nights.data ?? []),
+        ]
       : (nights.data ?? []);
 
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -393,7 +409,7 @@ function LogForm({
     setLocation("");
     setNote("");
     setRating(null);
-    setNightSel("");
+    setNightSel(night ?? "");
     setNewNightName("");
     setNewNightLoc("");
     setPhoto(null);
@@ -472,7 +488,7 @@ function LogForm({
             </button>
           )}
           <Link
-            href="/"
+            href={night ? `/nights/${night}` : "/"}
             aria-disabled={pending}
             onClick={(e) => pending && e.preventDefault()}
             className={`btn btn-secondary btn-block ${pending ? "pointer-events-none opacity-50" : ""}`}
@@ -495,6 +511,12 @@ function LogForm({
         }}
       >
         <fieldset className="contents" disabled={busy || pending}>
+        {night && !editId && (
+          // on phones the night picker is two steps away
+          <p className="kicker mb-2">
+            Logging to {nightOptions.find((n) => n.id === night)?.name}
+          </p>
+        )}
         {sel ? (
           <div
             className={`${box} flex items-baseline gap-3 px-3.5 py-3`}
