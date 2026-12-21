@@ -1,46 +1,47 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-## Project
-
-Nomikai — a drink-counting app with leaderboards and different drinks to try. (Nomikai is Japanese for a drinking party.) Fun side project — keep things simple.
+Nomikai is a drink-counting app with leaderboards and drinks to try. (Nomikai is Japanese for a drinking party.) Fun side project: keep things simple.
 
 ## Structure
 
-- `web/` — Next.js (TypeScript, App Router, Tailwind). All data goes through the API, never through Supabase tables:
-  `web/lib/api.ts` for client components, `web/lib/api-server.ts` for server components (`NEXT_PUBLIC_API_URL` in `web/.env.local`).
-  supabase-js is only for auth (login, session, sign out) with the publishable key.
-  Anything read in a client component goes through TanStack Query (`useQuery`/`useMutation` + `invalidateQueries`),
-  not `useState` + `useEffect`. Provider lives in `web/app/providers.tsx`; `useState` is for form fields and UI toggles only.
-- `api/` — NestJS (TypeScript) with Drizzle ORM (`api/drizzle.config.ts`, schema in `api/src/db/schema.ts`). Uses the secret key / direct DB connection (`api/.env`), listening on `PORT` (3001).
-  It connects as `postgres` and so **bypasses RLS** — every endpoint authorizes for itself. `AuthGuard` verifies the Supabase
-  JWT (ES256, via JWKS); friend visibility lives in `src/visibility.ts`; `StorageService` signs photo URLs onto the rows it returns.
-  Postgres constraint violations are the validation layer: `PgErrorFilter` maps SQLSTATEs to 4xx and passes `code` through to the web app.
-- `supabase/` — Supabase CLI config, migrations (schema starts with `profiles`), and auth email templates (`templates/otp.html`; hosted free tier ignores them until custom SMTP is configured).
+- `web/`: Next.js (TypeScript, App Router, Tailwind).
+  - All data goes through the API, never Supabase tables: `web/lib/api.ts` in client components, `web/lib/api-server.ts` in server components (`NEXT_PUBLIC_API_URL` in `web/.env.local`).
+  - supabase-js is only for auth (login, session, sign out), with the publishable key.
+  - Client components read through TanStack Query (`useQuery`/`useMutation` + `invalidateQueries`), not `useState` + `useEffect`. The provider is in `web/app/providers.tsx`. `useState` is for form fields and UI toggles only.
+- `api/`: NestJS (TypeScript) with Drizzle ORM (schema in `api/src/db/schema.ts`), on `PORT` (3001), configured by `api/.env`.
+  - It connects as `postgres` and so **bypasses RLS**: every endpoint authorizes for itself.
+  - `AuthGuard` verifies the Supabase JWT (ES256, via JWKS). Friend and night-out visibility lives in `src/visibility.ts`. `StorageService` signs photo URLs onto the rows it returns.
+  - Postgres constraints are the validation layer: `PgErrorFilter` maps SQLSTATEs to 4xx and passes `code` through to the web app.
+- `supabase/`: CLI config, migrations, and the auth email template (`templates/otp.html`; the hosted free tier ignores it until custom SMTP is configured).
 
 ## Commands
 
-- Shipping: every code change goes through the `ship` skill (`.claude/skills/ship/SKILL.md`, also `/ship`). Read it before branching, committing, or opening a PR.
-- `web/`: `npm run dev` (Turbopack), `npm run build`, `npm run lint`
-- `api/`: `npm run start:dev`, `npm run build`, `npm run test`, `npm run test:e2e`
-  (`test:e2e` drives every endpoint against the linked Supabase project with two throwaway users, and deletes them afterwards — it needs the API running)
-- Supabase local stack: `supabase start` / `supabase stop` / `supabase db reset` (Docker required). Studio at http://127.0.0.1:54323, API at 54321, DB at 54322.
-- `api/`: `npm run bars:load` refreshes the `bars` table from OpenStreetMap (50 states + DC). Local by default, `-- --hosted` for hosted;
-  delete `api/.bars-cache/` first to refetch.
-- Drizzle: edit `api/src/db/schema.ts`, then `npm run db:generate` from `api/`. Never `drizzle-kit push`/`migrate` —
-  `drizzle/0000_baseline.sql` only records the schema as it already existed and is never executed. The Supabase CLI stays the
-  only migration runner, so copy each generated file into `supabase/migrations/` and apply it with `supabase db push`.
+Use Node 22 or newer (CI uses 22; the API build fails on 20.11).
 
-## Supabase specifics
+- `web/`: `npm run dev`, `npm run build`, `npm run lint`, `npm test`
+- `api/`: `npm run start:dev`, `npm run build`, `npm run lint`, `npm run test`
+- API end-to-end suites: `npm run test:e2e`, plus `node test/<name>.e2e.mjs` for `collection`, `audit`, `bars` and `night-outs`. They need the API running, hit whatever `api/.env` points at, and create and delete their own throwaway users.
+- Local Supabase (Docker required): `supabase start` / `supabase stop` / `supabase db reset`. Studio at http://127.0.0.1:54323, API at 54321, DB at 54322.
+- `npm run bars:load` (in `api/`) refreshes the `bars` table from OpenStreetMap (50 states + DC). Local by default, `-- --hosted` for hosted. Delete `api/.bars-cache/` first to refetch.
 
-- Hosted project ref: `zcnjovwozgsxowijebgw` (AWS us-west-2). Secrets live in root `.env` (gitignored).
-- The direct connection host `db.zcnjovwozgsxowijebgw.supabase.co` is IPv6-only and unreachable from this network. Use the IPv4 session pooler instead: `aws-0-us-west-2.pooler.supabase.com:5432`, user `postgres.zcnjovwozgsxowijebgw`.
-- The Supabase CLI is logged in and linked to this project. Linked db commands still resolve the IPv6-only direct host, so prefer `--db-url` with the IPv4 pooler for db operations (e.g. `supabase db push --db-url "$SUPABASE_DB_URL"`).
-- npm note: `~/.npm` contains root-owned files, so plain `npm install` fails. Either fix once with `sudo chown -R 501:20 ~/.npm` or set `npm_config_cache` to a writable dir.
+## Schema changes
+
+1. Edit `api/src/db/schema.ts`, then run `npm run db:generate` in `api/`.
+2. Copy the generated file into `supabase/migrations/`.
+3. Apply it with `supabase db push`.
+
+The Supabase CLI is the only migration runner. Never run `drizzle-kit push` or `migrate`: `drizzle/0000_baseline.sql` only records the schema as it already existed and is never executed.
+
+## Hosted Supabase
+
+- Project ref `zcnjovwozgsxowijebgw` (AWS us-west-2). Secrets are in the root `.env` (gitignored).
+- The CLI is logged in and linked, but the direct host `db.zcnjovwozgsxowijebgw.supabase.co` is IPv6-only and unreachable from this network. For db commands use the IPv4 session pooler: `supabase db push --db-url "$SUPABASE_DB_URL"` (`aws-0-us-west-2.pooler.supabase.com:5432`, user `postgres.zcnjovwozgsxowijebgw`).
+- The free tier pauses the project when idle. A "tenant/user not found" connection error means it needs restoring in the dashboard.
+
+## Shipping
+
+Follow `/ship-2` (`.claude/skills/ship-2/SKILL.md`): feature branch off `main`, PR into `dev`, then the same branch into `main`. Never merge `dev` into `main`. `main` deploys production; there is no deployed staging site.
 
 ## Browser testing
 
-When you use the Playwright MCP, delete everything it writes once you're done:
-the `.playwright-mcp/` folder (snapshots, console logs) and any screenshots or
-images you saved. Check that the files are untracked before deleting them.
+After using the Playwright MCP, delete what it wrote: the `.playwright-mcp/` folder and any screenshots or images you saved. Check that the files are untracked first.
