@@ -188,7 +188,8 @@ export class NightOutsController {
             : friendOrSelf(viewerId, entries.userId),
         ),
       )
-      .orderBy(asc(entries.loggedAt));
+      // logged_at ties at minute precision; created_at then id keep polls stable
+      .orderBy(asc(entries.loggedAt), asc(entries.createdAt), asc(entries.id));
     return withSignedUrls(this.storage, rows);
   }
 
@@ -335,10 +336,18 @@ export class NightOutsController {
     return { status: 'joined' };
   }
 
-  /** Joined people go home (their drinks stay); invited people decline. */
+  /**
+   * Joined people go home (their drinks stay); invited people decline. Only
+   * while the night is live: leaving a closed one would cost the late drinks.
+   */
   @Post(':id/leave')
   @Throttle(WRITES)
   async leave(@UserId() userId: string, @Param('id') id: string) {
+    const mine = and(
+      eq(nightOutMembers.nightOutId, id),
+      eq(nightOutMembers.userId, userId),
+      inArray(nightOutMembers.status, ['joined', 'invited']),
+    );
     const [row] = await this.db
       .update(nightOutMembers)
       .set({
@@ -346,13 +355,19 @@ export class NightOutsController {
       })
       .where(
         and(
-          eq(nightOutMembers.nightOutId, id),
-          eq(nightOutMembers.userId, userId),
-          inArray(nightOutMembers.status, ['joined', 'invited']),
+          mine,
+          sql`exists (select 1 from night_outs where night_outs.id = ${nightOutMembers.nightOutId} and now() < ${closesAt})`,
         ),
       )
       .returning({ status: nightOutMembers.status });
-    if (!row) throw new NotFoundException('Not in this night out');
+    if (!row) {
+      const [member] = await this.db
+        .select({ status: nightOutMembers.status })
+        .from(nightOutMembers)
+        .where(mine);
+      if (member) throw new ConflictException(CLOSED);
+      throw new NotFoundException('Not in this night out');
+    }
     return row;
   }
 

@@ -36,6 +36,7 @@ export default function NightsStrip() {
           new Date(Date.now() - 24 * 3_600_000).toISOString()
         )}`
       ),
+    refetchInterval: 30_000,
   });
 
   return (
