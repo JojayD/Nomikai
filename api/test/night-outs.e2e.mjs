@@ -384,6 +384,79 @@ try {
     values (${H.id}, 'old code path', ${solo.id}, '') returning night_out_id`;
   check(oldPath.night_out_id, solo.id, 'the write the old API makes (own night, then drink) still works');
 
+  section('13b. Time edge cases');
+  const nextYear = new Date(Date.now() + 365 * 86_400_000).toISOString();
+  const future = await api(B, '/entries', 'POST', drink('from the future', null, { logged_at: nextYear }));
+  check([future.status, future.body.message], [400, 'logged_at must be a time.'], 'a drink dated a year ahead is refused');
+  check((await api(B, `/entries/${elsewhere}`, 'PATCH', drink('at home', null, { logged_at: nextYear }))).status, 400, 'and so is moving a drink there');
+  check((await api(B, `/entries/${elsewhere}`, 'PATCH', drink('at home', null))).status, 200, 'a time of now still saves');
+
+  /** A night H hosts with B joined; ended unless told otherwise. */
+  const nightWithB = async (name, end = true) => {
+    const made = await api(H, '/night-outs', 'POST', { name }, true);
+    const id = made.body?.id;
+    names.set(id, name);
+    const steps = [made.status,
+      (await api(H, `/night-outs/${id}/members`, 'POST', { user_id: B.id }, true)).status,
+      (await api(B, `/night-outs/${id}/join`, 'POST', undefined, true)).status];
+    if (end) steps.push((await api(H, `/night-outs/${id}/end`, 'POST', undefined, true)).status);
+    assert.deepEqual(steps, steps.map(() => 201), `Setting up night "${name}": ${steps}`);
+    return id;
+  };
+  const tied = await nightWithB('Tie', false);
+  const sameMinute = new Date().toISOString();
+  const tieFirst = await api(H, '/entries', 'POST', drink('tie 1', tied, { logged_at: sameMinute }));
+  const tieSecondSaved = await api(B, '/entries', 'POST', drink('tie 2', tied, { logged_at: sameMinute }));
+  assert.deepEqual([tieFirst.status, tieSecondSaved.status], [201, 201], 'Logging the two tied drinks');
+  const tieSecond = tieSecondSaved.body.id;
+  // created_at decides, not where the row sits: the same row is moved to either side of the other one
+  const tieOrders = async () => {
+    const orders = [];
+    for (let i = 0; i < 3; i++) orders.push((await api(H, `/night-outs/${tied}/entries`)).body.map((e) => e.drink_name).join());
+    return orders;
+  };
+  await db`update entries set created_at = created_at - interval '1 hour' where id = ${tieSecond}`;
+  check(await tieOrders(), Array(3).fill('tie 2,tie 1'), 'drinks logged at the same time are ordered by when they were created');
+  await db`update entries set created_at = created_at + interval '2 hours' where id = ${tieSecond}`;
+  check(await tieOrders(), Array(3).fill('tie 1,tie 2'), 'and the other way round when the creation order is');
+
+  const closed = await nightWithB('Closed');
+  const stay = await api(B, `/night-outs/${closed}/leave`, 'POST');
+  check([stay.status, stay.body.message], [409, 'This night out is closed.'], 'a member cannot leave a closed night');
+  check(await role(B, closed), 'joined', 'so they are still in it');
+  check((await log_drink(B, 'late one', closed)).status, 201, 'and can still add a late drink');
+  check((await api(F, `/night-outs/${closed}/leave`, 'POST')).status, 404, 'leaving a closed night you are not in is still 404');
+
+  // Delete night first: hold the night as the delete does, start a late drink, then finish the delete.
+  let deleted;
+  try {
+    await db.begin(async (tx) => {
+      await tx`select 1 from night_outs where id = ${closed} for update`;
+      pending = log_drink(B, 'racing the delete', closed);
+      check(await untilBlocked(), true, 'a late drink waits while the night is being deleted');
+      await tx`delete from entries where night_out_id = ${closed}`;
+      await tx`delete from night_outs where id = ${closed}`;
+    });
+    deleted = 'deleted';
+  } catch (e) {
+    deleted = e.message;
+  }
+  check(deleted, 'deleted', 'the delete finishes without a deadlock');
+  const refused = await pending;
+  check([refused.status, refused.body.message], [403, 'You are not in this night out.'], 'and the waiting late drink is refused');
+  // The same with real concurrent requests, from a guest and from the host.
+  for (let round = 1; round <= 5; round++) {
+    const night = await nightWithB(`Race ${round}`);
+    const who = round % 2 ? B : H;
+    const [gone, saved] = await Promise.all([
+      api(H, `/night-outs/${night}`, 'DELETE', undefined, true),
+      api(who, '/entries', 'POST', drink(`late ${round}`, night), true),
+    ]);
+    const left = (await db`select count(*)::int as n from entries where night_out_id = ${night}`)[0].n;
+    check([gone.status, [201, 403].includes(saved.status), left], [200, true, 0],
+      `delete race ${round} (${who.name}'s late drink answered ${saved.status}): no error, and no drink outlives the night`);
+  }
+
   section('14. Deleting a closed night wipes it; deleting accounts keeps others\' drinks');
   const second = (await api(H, '/night-outs', 'POST', { name: 'Saturday' })).body.id;
   names.set(second, 'Saturday');

@@ -299,8 +299,9 @@ export class EntriesController {
 /**
  * 'infinity' is a valid timestamptz but no time a drink was had: the feed can
  * never scroll past it. Postgres parsed the string, so Postgres is asked.
+ * A day ahead allows for a wrong phone clock; further is not a drink had.
  */
-const loggedAtFinite = sql<boolean>`isfinite(${entries.loggedAt})`;
+const loggedAtFinite = sql<boolean>`(isfinite(${entries.loggedAt}) and ${entries.loggedAt} <= now() + interval '1 day')`;
 const NOT_A_TIME = 'logged_at must be a time.';
 
 /** The driver throws on a number; absent and null are the column's business. */
@@ -326,7 +327,10 @@ async function assertCanLogTo(tx: Tx, userId: string, nightId: string) {
       hostOk: notBlocked(userId, sql`night_outs.user_id`),
     })
     .from(nightOuts)
-    .where(eq(nightOuts.id, nightId));
+    .where(eq(nightOuts.id, nightId))
+    // Delete night locks the night first too: taking it here keeps the two in
+    // one lock order, so the loser waits instead of deadlocking.
+    .for('share');
   if (!night) throw new ForbiddenException(NOT_IN);
   if (night.hostId !== userId) {
     const [member] = await tx

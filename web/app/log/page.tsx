@@ -344,10 +344,14 @@ function LogForm({
   const busy = saveEdit.isPending || removeEntry.isPending;
   const pending = createEntry.isPending;
   const failure = saveEdit.error ?? createEntry.error ?? removeEntry.error;
+  // 403 with a night picked: the night closed, was deleted, or we left it.
+  const nightGone =
+    failure instanceof ApiError && failure.status === 403 && !!nightSel;
   const error =
     (failure
       ? failure instanceof Error
-        ? failure.message
+        ? failure.message +
+          (nightGone ? " Set Night out to None to save it without the night." : "")
         : "Could not save."
       : null);
 

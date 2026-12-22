@@ -4,7 +4,15 @@ import { expect, test, vi } from "vitest";
 import LogPage from "@/app/log/page";
 
 const api = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({ api, json: (body: unknown) => ({ body }) }));
+const ApiError = vi.hoisted(
+  () =>
+    class extends Error {
+      constructor(message: string, readonly status: number) {
+        super(message);
+      }
+    },
+);
+vi.mock("@/lib/api", () => ({ api, json: (body: unknown) => ({ body }), ApiError }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams("night=n1"),
@@ -47,4 +55,31 @@ test("?night= logs to that night, and keeps it for Log another", async () => {
   }
   // a closed night is not offered in the picker
   expect(screen.queryByText("Closed one")).toBeNull();
+});
+
+test("a 403 on save points at the Night out picker, but only with a night picked", async () => {
+  api.mockClear();
+  api.mockImplementation(async (path: string, init?: { method?: string }) => {
+    if (path === "/entries" && init?.method === "POST") throw new ApiError("You are not in this night out.", 403);
+    if (path.startsWith("/night-outs")) return [{ id: "n1", name: "Friday", can_log: true }];
+    if (path === "/me") return { id: "owner" };
+    return [];
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(["me"], { id: "owner" });
+  render(<QueryClientProvider client={client}><LogPage /></QueryClientProvider>);
+
+  await screen.findByText("Logging to Friday");
+  fireEvent.change(screen.getByLabelText("What are you drinking?"), { target: { value: "Beer" } });
+  fireEvent.click(await screen.findByRole("button", { name: /as written/ }));
+  const hint = /Set Night out to None to save it without the night\./;
+  fireEvent.click(screen.getByRole("button", { name: "Log it" }));
+  expect((await screen.findByText(/You are not in this night out\./)).textContent).toMatch(hint);
+
+  fireEvent.click(screen.getByRole("button", { name: /Add details/ }));
+  fireEvent.change(screen.getByLabelText(/^Night out/), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Log it" }));
+  await vi.waitFor(() =>
+    expect(api.mock.calls.filter(([path, init]) => path === "/entries" && init?.method === "POST")).toHaveLength(2));
+  await vi.waitFor(() => expect(screen.getByText(/You are not in this night out\./).textContent).not.toMatch(hint));
 });

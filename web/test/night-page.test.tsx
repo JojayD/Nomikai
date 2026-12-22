@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, test, vi } from "vitest";
 import NightOutPage from "@/app/nights/[id]/page";
@@ -110,4 +110,47 @@ test("an older API without the shared fields still renders the night", async () 
   await show({ role: undefined, phase: undefined, can_log: undefined, host: undefined, members: undefined });
   await screen.findByText("Stout");
   expect(buttons()).toEqual([]);
+});
+
+test("a refused action refetches the night", async () => {
+  await show({ role: "joined", can_log: true });
+  const loads = () => api.mock.calls.filter(([p]) => p === "/night-outs/n1").length;
+  const before = loads();
+  const serving = api.getMockImplementation()!;
+  api.mockImplementation(async (path: string) => {
+    if (path.endsWith("/leave")) throw new Error("This night out is closed.");
+    return serving(path);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Leave (I went home)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tap again to leave" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("This night out is closed.");
+  await vi.waitFor(() => expect(loads()).toBeGreaterThan(before));
+});
+
+test("polls a live night fast, a closed one in its late window slowly, a failed one never", async () => {
+  const client = await show({ role: "joined", phase: "closed", can_log: true });
+  const every = (key: string) => {
+    const query = client.getQueryCache().find({ queryKey: [key, "n1"] })!;
+    const { refetchInterval } = query.observers[0].options;
+    return typeof refetchInterval === "function" ? refetchInterval(query) : refetchInterval;
+  };
+  expect([every("night"), every("night-entries")]).toEqual([60_000, false]);
+
+  serve({ role: "joined", phase: "closed", can_log: false });
+  await act(() => client.refetchQueries({ queryKey: ["night", "n1"] }));
+  expect(every("night")).toBe(false);
+
+  // the host's own night with nobody in it stays open to them forever
+  serve({ role: "host", phase: "closed", can_log: true, members: [] });
+  await act(() => client.refetchQueries({ queryKey: ["night", "n1"] }));
+  expect(every("night")).toBe(false);
+
+  serve({ role: "joined", phase: "live" });
+  await act(() => client.refetchQueries({ queryKey: ["night", "n1"] }));
+  await vi.waitFor(() => expect([every("night"), every("night-entries")]).toEqual([15_000, 15_000]));
+
+  // deleted under us: the last good page says live, but nothing polls
+  api.mockRejectedValue(new Error("gone"));
+  await act(() => client.refetchQueries({ queryKey: ["night", "n1"] }));
+  await vi.waitFor(() => expect([every("night"), every("night-entries")]).toEqual([false, false]));
 });
