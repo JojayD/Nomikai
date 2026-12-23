@@ -93,9 +93,17 @@ export default function NightOutPage({
       };
     },
     retry: false,
-    // phase comes from the server's clock, never the phone's
+    // phase comes from the server's clock, never the phone's. A closed night
+    // is still watched while late drinks are open; a failed one (deleted) is not.
+    // A night with nobody else in it can be logged to forever, so it is not either.
     refetchInterval: (q) =>
-      q.state.data?.phase === "live" ? 15_000 : false,
+      q.state.error
+        ? false
+        : q.state.data?.phase === "live"
+          ? 15_000
+          : q.state.data?.can_log && q.state.data.members?.length
+            ? 60_000
+            : false,
   });
   const live = night.data?.phase === "live";
 
@@ -110,7 +118,7 @@ export default function NightOutPage({
         photo_url: steady(r.photo_url),
         avatar_src: steady(r.avatar_src),
       })),
-    refetchInterval: live ? 15_000 : false,
+    refetchInterval: live && !night.error ? 15_000 : false,
   });
 
   const role = night.data?.role;
@@ -128,7 +136,11 @@ export default function NightOutPage({
       }),
     onSuccess: (_d, call) => {
       setArmed(null);
-      if (call.method === "DELETE" && !call.path) return router.push("/");
+      if (call.method === "DELETE" && !call.path) router.push("/");
+    },
+    // A refused action means the page was stale (the night closed, say).
+    onSettled: (_d, error, call) => {
+      if (!error && call.method === "DELETE" && !call.path) return;
       queryClient.invalidateQueries();
     },
   });
