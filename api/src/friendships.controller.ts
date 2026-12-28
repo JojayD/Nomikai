@@ -115,7 +115,7 @@ export class FriendshipsController {
         .select({ id: profiles.id })
         .from(profiles)
         .where(eq(profiles.username, name));
-      if (!target) throw new NotFoundException(`No user named @${name}.`);
+      if (!target) throw new NotFoundException(`No user named ${name}.`);
       addresseeId = target.id;
     }
     const targetId = addresseeId;

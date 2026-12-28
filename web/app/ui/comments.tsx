@@ -72,7 +72,7 @@ export default function Comments({
                     href={`/u/${c.username}`}
                     className="font-extrabold !text-[inherit] no-underline"
                   >
-                    @{c.username}
+                    {c.username}
                   </Link>{" "}
                   {c.body}
                 </span>

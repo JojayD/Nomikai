@@ -49,7 +49,7 @@ export default async function Home(props: PageProps<"/">) {
                   username={profile.username}
                   size={5}
                 />
-                @{profile.username}
+                {profile.username}
               </Link>
             </nav>
           }
@@ -84,7 +84,7 @@ export default async function Home(props: PageProps<"/">) {
             size={14}
           />
           <div className="min-w-0">
-            <p className="truncate font-extrabold">@{profile.username}</p>
+            <p className="truncate font-extrabold">{profile.username}</p>
             <p className="text-13 opacity-60">View your profile</p>
           </div>
         </Link>

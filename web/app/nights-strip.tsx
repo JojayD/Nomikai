@@ -49,7 +49,7 @@ export default function NightsStrip() {
       </Link>
       {invites.data?.map((i) => (
         <Link key={i.id} href={`/nights/${i.id}`} className={`${row} text-accent`}>
-          @{i.host_username} invited you · {i.name}
+          {i.host_username} invited you · {i.name}
         </Link>
       ))}
       {tonight.data

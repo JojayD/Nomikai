@@ -198,7 +198,7 @@ export default function ProfileView({
           <Avatar src={profile.avatar_src} username={profile.username} size={14} />
           <div>
             <h2 className="text-26 tracking-[-0.03em]">
-              @{profile.username}
+              {profile.username}
             </h2>
             {state === "friends" && <span className="kicker">Friends</span>}
             {counts && (
@@ -280,7 +280,7 @@ export default function ProfileView({
                 ? "Unblock"
                 : confirmBlock
                   ? "Tap again to block & unfriend"
-                  : `Block @${profile.username}`}
+                  : `Block ${profile.username}`}
             </button>
           </div>
         )}

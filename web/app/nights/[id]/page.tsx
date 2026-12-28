@@ -267,7 +267,7 @@ export default function NightOutPage({
                 size={7}
               />
               <span className="mr-auto font-extrabold">
-                @{n.host.username}
+                {n.host.username}
               </span>
               <span className="kicker">
                 Host{answered ? ` · ${drinksBy(n.user_id)}` : ""}
@@ -276,7 +276,7 @@ export default function NightOutPage({
             {members.map((m) => (
               <div key={m.user_id} className="flex items-center gap-2 py-1.5">
                 <Avatar src={m.avatar_src} username={m.username} size={7} />
-                <span className="mr-auto font-extrabold">@{m.username}</span>
+                <span className="mr-auto font-extrabold">{m.username}</span>
                 <span className="kicker">
                   {[
                     STATUS[m.status],
@@ -329,7 +329,7 @@ export default function NightOutPage({
             )}
             {invitable.map((f) => (
               <div key={f.id} className="flex items-center gap-2 py-1.5">
-                <span className="mr-auto font-extrabold">@{f.username}</span>
+                <span className="mr-auto font-extrabold">{f.username}</span>
                 <button
                   className="btn btn-sm btn-secondary !mt-0"
                   disabled={act.isPending}

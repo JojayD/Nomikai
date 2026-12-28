@@ -66,7 +66,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                 href={`/u/${r.username}`}
                 className="mr-auto text-13 font-extrabold !text-[inherit] no-underline"
               >
-                @{r.username}
+                {r.username}
               </Link>
               <span className="text-13 tabular-nums">
                 <b>{r.unique_drinks}</b> {r.unique_drinks === 1 ? "drink" : "drinks"}

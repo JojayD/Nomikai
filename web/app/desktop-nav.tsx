@@ -88,7 +88,7 @@ export default function DesktopNav() {
           className="feed-nav-link mt-auto"
         >
           <Avatar src={profile.avatar_src} username={profile.username} size={7} />
-          <span className="min-w-0 truncate">@{profile.username}</span>
+          <span className="min-w-0 truncate">{profile.username}</span>
         </Link>
       )}
     </aside>
