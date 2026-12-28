@@ -585,6 +585,35 @@ try {
   check('GET /bingo is the same on a second call', JSON.stringify(await bingo(a)) === JSON.stringify(cardA), cardA);
   check("B's card differs from A's", idSet(await bingo(b)) !== idSet(cardA), cardA);
 
+  console.log('\n— bar passport —');
+  const atBar = (bar_id, location) => ({
+    drink_id: null, custom_drink_name: 'Passport drink', night_out_id: null,
+    logged_at: new Date().toISOString(), location, note: null, rating: null, bar_id,
+  });
+  const barEntries = [];
+  for (const [id, place] of [['node/1', 'Old Name'], ['node/1', 'First Bar'], ['node/2', 'Second Bar'], [null, 'A friend’s house']]) {
+    r = await api(a, 'POST', '/entries', atBar(id, place));
+    check(`POST /entries at ${id ?? 'a typed place'}`, r.status === 201, r);
+    barEntries.push(r.body.id);
+  }
+  r = await api(a, 'GET', '/collection/passport/bars');
+  const byBar = Object.fromEntries((r.body ?? []).map((bar) => [bar.bar_id, bar]));
+  check('GET /collection/passport/bars groups by bar id: counts 2 and 1',
+    r.status === 200 && r.body.length === 2 && byBar['node/1']?.drinks === 2 && byBar['node/2']?.drinks === 1, r);
+  check('a bar is named by its latest location', byBar['node/1']?.name === 'First Bar', r);
+  check('a bar has first and last visits',
+    new Date(byBar['node/1']?.first_visit_at) <= new Date(byBar['node/1']?.last_visit_at), r);
+  r = await api(b, 'GET', '/collection/passport/bars');
+  check('the bar passport is private', r.status === 200 && r.body.length === 0, r);
+  r = await api(a, 'GET', `/entries/${barEntries[2]}`);
+  check('GET /entries/:id carries bar_id', r.body?.bar_id === 'node/2', r);
+  r = await api(a, 'PATCH', `/entries/${barEntries[2]}`, atBar(null, 'Typed over'));
+  check('PATCH /entries/:id clears bar_id', r.status === 200, r);
+  r = await api(a, 'GET', '/collection/passport/bars');
+  check('a typed-over bar leaves the passport', r.body?.length === 1 && r.body[0].bar_id === 'node/1', r);
+  r = await api(a, 'POST', '/entries', atBar('node/3', null));
+  check('bar_id without a location → 400 / 23514', r.status === 400 && r.body.code === '23514', r);
+
   console.log('\n— account deletion —');
   r = await api(a, 'DELETE', '/me');
   check('DELETE /me', r.body?.deleted === true, r);

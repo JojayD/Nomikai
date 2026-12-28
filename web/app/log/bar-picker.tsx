@@ -61,7 +61,8 @@ export default function BarPicker({
 }: {
   className?: string;
   value: string;
-  onChange: (value: string) => void;
+  // barId is the picked bar's id, or null for anything typed
+  onChange: (value: string, barId: string | null) => void;
   onPickDrink: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -148,7 +149,7 @@ export default function BarPicker({
         placeholder="Search bars or type a place"
         onFocus={() => setOpen(true)}
         onChange={(event) => {
-          onChange(event.target.value);
+          onChange(event.target.value, null);
           setPicked(null);
           setOpen(true);
           nearby.reset();
@@ -179,7 +180,7 @@ export default function BarPicker({
                   className={`${listItem} text-13`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
-                    onChange(label);
+                    onChange(label, bar.id);
                     setPicked(bar);
                     setOpen(false);
                     nearby.reset();
