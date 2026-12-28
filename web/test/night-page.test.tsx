@@ -76,7 +76,7 @@ test.each([
   ["friend", "live", false, []],
 ])("%s on a %s night (can_log %s) is offered %j", async (role, phase, can_log, expected) => {
   await show({ role, phase, can_log });
-  if (role === "host" && phase === "live") await screen.findByText("@pal");
+  if (role === "host" && phase === "live") await screen.findByText("pal");
   expect(buttons()).toEqual(expected);
   expect(screen.getByRole("status").textContent).toMatch(phase === "live" ? /^Live until / : /^Closed$/);
   // people who have not answered see who is in, but no drinks

@@ -152,7 +152,7 @@ export default function EntryCard({
             className="entry-author flex min-w-0 items-center gap-1.5 text-13 font-extrabold !text-[inherit] no-underline"
           >
             <Avatar src={row.avatar_src} username={row.username} size={5} />
-            @{row.username}
+            {row.username}
           </Link>
         )}
         <span className="kicker ml-auto">{relativeTime(row.logged_at)}</span>
