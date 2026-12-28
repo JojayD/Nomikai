@@ -24,6 +24,13 @@ type Stamp = {
   times_logged: number;
   rating: number | null;
 };
+type BarStamp = {
+  bar_id: string;
+  name: string;
+  drinks: number;
+  first_visit_at: string;
+  last_visit_at: string;
+};
 type Bingo = {
   month: string | null;
   squares: { id: number; name: string; marked: boolean }[];
@@ -37,7 +44,7 @@ const LINES = [
 
 export default function Collection() {
   const client = useQueryClient();
-  const [view, setView] = useState<"saved" | "passport" | "picks" | "bingo">("saved");
+  const [view, setView] = useState<"saved" | "passport" | "bars" | "picks" | "bingo">("saved");
   const [name, setName] = useState("");
   const [search, setSearch] = useState("");
   const [recommended, setRecommended] = useState(false);
@@ -50,6 +57,11 @@ export default function Collection() {
     queryKey: ["passport"],
     queryFn: () => api<Stamp[]>("/collection/passport"),
     enabled: view === "passport",
+  });
+  const bars = useQuery({
+    queryKey: ["bar-passport"],
+    queryFn: () => api<BarStamp[]>("/collection/passport/bars"),
+    enabled: view === "bars",
   });
   const picks = useQuery({
     queryKey: ["friend-picks"],
@@ -75,7 +87,15 @@ export default function Collection() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["saved-drinks"] }),
   });
   const current =
-    view === "saved" ? saved : view === "picks" ? picks : view === "bingo" ? bingo : passport;
+    view === "saved"
+      ? saved
+      : view === "picks"
+        ? picks
+        : view === "bingo"
+          ? bingo
+          : view === "bars"
+            ? bars
+            : passport;
   const squares = bingo.data?.squares ?? [];
   const matches = (passport.data ?? []).filter(
     (drink) =>
@@ -105,6 +125,13 @@ export default function Collection() {
             onClick={() => setView("passport")}
           >
             Passport
+          </button>
+          <button
+            className={`btn ${view === "bars" ? "btn-primary" : "btn-secondary"}`}
+            aria-pressed={view === "bars"}
+            onClick={() => setView("bars")}
+          >
+            Bars
           </button>
           <button
             className={`btn ${view === "picks" ? "btn-primary" : "btn-secondary"}`}
@@ -277,6 +304,29 @@ export default function Collection() {
                       Log this drink
                     </Link>
                   </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : view === "bars" ? (
+          <>
+            {bars.data?.length === 0 && (
+              <p className="py-7 text-13">
+                No bars yet. Pick a bar from the suggestions when you{" "}
+                <Link href="/log">log a drink</Link>.
+              </p>
+            )}
+            <ul className="collection-grid mt-4">
+              {bars.data?.map((bar) => (
+                <li key={bar.bar_id} className="border-t border-divider py-4">
+                  <h3 className="break-words text-20">{bar.name}</h3>
+                  <p className="kicker mt-1">
+                    {bar.drinks} {bar.drinks === 1 ? "drink" : "drinks"}
+                  </p>
+                  <p className="mt-2 text-13 opacity-70">
+                    First {new Date(bar.first_visit_at).toLocaleDateString()}{" "}
+                    · Last {new Date(bar.last_visit_at).toLocaleDateString()}
+                  </p>
                 </li>
               ))}
             </ul>

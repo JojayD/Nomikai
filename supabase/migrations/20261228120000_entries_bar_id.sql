@@ -1,0 +1,2 @@
+ALTER TABLE "entries" ADD COLUMN "bar_id" text;--> statement-breakpoint
+ALTER TABLE "entries" ADD CONSTRAINT "entries_bar_id_check" CHECK (bar_id is null or (location is not null and char_length(bar_id) <= 40));

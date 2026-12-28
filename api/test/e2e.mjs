@@ -142,6 +142,7 @@ try {
     night_out_id: null,
     logged_at: new Date().toISOString(),
     location: 'Test Bar',
+    bar_id: 'node/1',
     note: 'e2e',
     rating: 3,
     new_night_out: { name: 'E2E Night', location: 'Testville' },
@@ -174,6 +175,7 @@ try {
 
   r = await api(a, 'GET', `/entries/${entryId}`);
   check('GET /entries/:id seeds the edit form', r.body?.drink_name === 'Lager' && r.body.night_out_name === 'E2E Night', r);
+  check('GET /entries/:id carries the bar_id POST /entries saved', r.body?.bar_id === 'node/1', r);
   const nightId = r.body.night_out_id;
   check('POST /entries created the night out', !!nightId, r.body);
 

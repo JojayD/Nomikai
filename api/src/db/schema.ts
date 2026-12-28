@@ -226,6 +226,8 @@ export const entries = pgTable(
       .defaultNow()
       .notNull(),
     nightOutId: uuid('night_out_id'),
+    // OSM id of the picked bar (bars.id). No FK: bars:load replaces those rows.
+    barId: text('bar_id'),
   },
   (t) => [
     index('entries_user_drink_idx').on(t.userId, t.normalizedDrinkName),
@@ -257,6 +259,11 @@ export const entries = pgTable(
     ),
     check('entries_note_check', sql`char_length(note) <= 140`),
     check('entries_rating_check', sql`rating between 1 and 3`),
+    // the bar passport names a bar by its latest location
+    check(
+      'entries_bar_id_check',
+      sql`bar_id is null or (location is not null and char_length(bar_id) <= 40)`,
+    ),
     pgPolicy('own or friends entries select', {
       for: 'select',
       using: sql`${uid} = user_id OR public.is_friends_with(user_id)`,
