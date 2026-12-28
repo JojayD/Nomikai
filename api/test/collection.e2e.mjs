@@ -201,6 +201,27 @@ try {
   await log(a, null, byName.name);
   check((await square(byName.id)).marked, true, 'logging a card drink by name marks its square');
 
+  // Bar passport. Entries go in directly, like the bingo ones above.
+  const atBar = (barId, location, loggedAt) => db`insert into entries (user_id, custom_drink_name, normalized_drink_name, location, bar_id, logged_at)
+    values (${a.id}, 'Passport drink', '', ${location}, ${barId}, ${loggedAt}) returning id`;
+  const barPassport = (user = a) => api(user, '/collection/passport/bars').then(r => r.body);
+  check((await api(null, '/collection/passport/bars')).status, 401, 'bar passport needs auth');
+  check(await barPassport(), [], 'new bar passport empty');
+  await atBar('node/1', 'Old Name', '2026-10-01T12:00:00Z');
+  await atBar('node/1', 'First Bar', '2026-10-02T12:00:00Z');
+  const [typedOver] = await atBar('node/2', 'Second Bar', '2026-10-03T12:00:00Z');
+  await atBar(null, 'A friend’s house', '2026-10-04T12:00:00Z');
+  const bars = await barPassport();
+  check(bars.map(r => [r.bar_id, r.drinks]), [['node/2', 1], ['node/1', 2]], 'bars grouped by id, latest visit first, typed places left out');
+  check(bars[1].name, 'First Bar', 'bar named by its latest location');
+  check(new Date(bars[1].first_visit_at).toISOString(), '2026-10-01T12:00:00.000Z', 'first visit');
+  check(new Date(bars[1].last_visit_at).toISOString(), '2026-10-02T12:00:00.000Z', 'last visit');
+  check(await barPassport(b), [], 'bar passport private');
+  check((await api(a, `/entries/${typedOver.id}`, 'PATCH', { ...entryBody('Passport drink'), location: 'Typed over', bar_id: null })).status, 200, 'typing over a bar clears its id');
+  check((await barPassport()).map(r => r.bar_id), ['node/1'], 'typed-over bar leaves the passport');
+  await assert.rejects(async () => { await atBar('node/3', null, '2026-10-05T12:00:00Z'); }, { code: '23514' }, 'bar_id needs a location');
+  checks++;
+
   await api(a, '/collection/saved', 'PUT', { name: 'Tea' });
   await auth(`/admin/users/${a.id}`, null, 'DELETE');
   check((await db`select * from public.saved_drinks where user_id = ${a.id}`).length, 0, 'account cascade');
