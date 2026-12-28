@@ -14,6 +14,14 @@ type BoardRow = {
   nights_out: number;
 };
 
+// Podium places in rank order, so a screen reader hears 1, 2, 3. `order` puts
+// first place in the middle on screen.
+const PLACES = [
+  { order: "order-2", step: "h-[92px] bg-text text-44 tracking-[-0.03em] text-bg" },
+  { order: "order-1", step: "h-[60px] bg-divider text-20" },
+  { order: "order-3", step: "h-10 bg-divider text-20" },
+];
+
 /**
  * F9: ranked on exploration — unique drinks first, nights out second. The API
  * scopes rows to the viewer plus their opted-in mutual friends, so a solo (or
@@ -25,6 +33,8 @@ export default function Board({ viewerId }: { viewerId: string }) {
     queryKey: ["leaderboard", window],
     queryFn: () => api<BoardRow[]>(`/leaderboard?window=${window}`),
   });
+  const rows = board.data ?? [];
+  const top = rows.length >= 3 ? rows.slice(0, 3) : [];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -53,30 +63,94 @@ export default function Board({ viewerId }: { viewerId: string }) {
         </p>
       ) : (
         <div className="mt-4">
-          {board.data.map((r, i) => (
+          {top.length > 0 && (
+            <ol
+              role="list"
+              aria-label="Top three"
+              className="mx-3 grid grid-cols-[1fr_1.15fr_1fr] items-end gap-1.5 border-b-2 border-divider"
+            >
+              {top.map((r, i) => (
+                <li
+                  key={r.id}
+                  className={`${PLACES[i].order} flex min-w-0 flex-col items-center text-center text-12 leading-[1.35]`}
+                >
+                  {i === 0 && (
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="mb-2 text-accent"
+                    >
+                      <circle cx="12" cy="15" r="5.5" />
+                      <path d="M9.2 10.3 6.5 3h3.8L12 6.6 13.7 3h3.8l-2.7 7.3" />
+                    </svg>
+                  )}
+                  <span
+                    className={`flex rounded-full ${i === 0 ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}`}
+                  >
+                    <Avatar
+                      src={r.avatar_src}
+                      username={r.username}
+                      size={i === 0 ? 14 : 11}
+                    />
+                  </span>
+                  {r.id === viewerId && (
+                    <span className="kicker mt-2 text-accent !opacity-100">
+                      You
+                    </span>
+                  )}
+                  <Link
+                    href={`/u/${r.username}`}
+                    className={`${r.id === viewerId ? "" : "mt-1.5"} max-w-full truncate text-13 font-extrabold !text-[inherit] no-underline`}
+                  >
+                    @{r.username}
+                  </Link>
+                  <span className="tabular-nums">
+                    {r.unique_drinks} {r.unique_drinks === 1 ? "drink" : "drinks"}
+                  </span>
+                  <span className="tabular-nums opacity-70">
+                    {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
+                  </span>
+                  <span
+                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md pt-2 font-extrabold leading-none tabular-nums`}
+                  >
+                    <span className="sr-only">Rank </span>
+                    {i + 1}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {rows.slice(top.length).map((r, i) => (
             <div
               key={r.id}
               className={`flex items-center gap-3 border-b py-3 ${r.id === viewerId ? "mx-2 my-1 rounded-md border-transparent bg-divider px-2" : "border-divider px-4"}`}
             >
-              <span className="w-6 text-15 font-extrabold tabular-nums">
-                {i + 1}
+              <span className="w-6 shrink-0 text-15 font-extrabold tabular-nums">
+                {i + top.length + 1}
               </span>
               <Avatar src={r.avatar_src} username={r.username} size={7} />
               <Link
                 href={`/u/${r.username}`}
-                className="mr-auto text-13 font-extrabold !text-[inherit] no-underline"
+                className="mr-auto min-w-0 truncate text-13 font-extrabold !text-[inherit] no-underline"
               >
                 @{r.username}
               </Link>
-              <span className="text-13 tabular-nums">
+              <span className="shrink-0 text-13 tabular-nums">
                 <b>{r.unique_drinks}</b> {r.unique_drinks === 1 ? "drink" : "drinks"}
               </span>
-              <span className="text-13 tabular-nums opacity-70">
+              <span className="shrink-0 text-13 tabular-nums opacity-70">
                 {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
               </span>
             </div>
           ))}
-          {board.data.length === 1 && (
+          {rows.length === 1 && (
             <p className="px-4 py-4 text-13 opacity-70">
               Just you so far — add friends to have someone to beat, or check
               your leaderboard setting on your profile.
