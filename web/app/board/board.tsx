@@ -18,9 +18,9 @@ type BoardRow = {
 // first place in the middle on screen. Gold, silver and bronze are the same in
 // light and dark, so the numeral on them is always the dark text colour.
 const PLACES = [
-  { order: "order-2", medal: "#e6b422", step: "h-[92px] text-44 tracking-[-0.03em]" },
-  { order: "order-1", medal: "#bfc4ca", step: "h-[60px] text-20" },
-  { order: "order-3", medal: "#c97f4a", step: "h-10 text-20" },
+  { order: "order-2", medal: "#e6b422", step: "h-14 text-26 tracking-[-0.03em]" },
+  { order: "order-1", medal: "#bfc4ca", step: "h-[38px] text-15" },
+  { order: "order-3", medal: "#c97f4a", step: "h-[26px] text-15" },
 ];
 
 /**
@@ -118,7 +118,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                     {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
                   </span>
                   <span
-                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md bg-[var(--medal)] pt-2 font-extrabold leading-none text-[#201e1d] tabular-nums`}
+                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md bg-[var(--medal)] pt-1.5 font-extrabold leading-none text-[#201e1d] tabular-nums`}
                   >
                     <span className="sr-only">Rank </span>
                     {i + 1}
