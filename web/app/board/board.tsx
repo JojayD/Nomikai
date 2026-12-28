@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -15,11 +15,12 @@ type BoardRow = {
 };
 
 // Podium places in rank order, so a screen reader hears 1, 2, 3. `order` puts
-// first place in the middle on screen.
+// first place in the middle on screen. Gold, silver and bronze are the same in
+// light and dark, so the numeral on them is always the dark text colour.
 const PLACES = [
-  { order: "order-2", step: "h-[92px] bg-text text-44 tracking-[-0.03em] text-bg" },
-  { order: "order-1", step: "h-[60px] bg-divider text-20" },
-  { order: "order-3", step: "h-10 bg-divider text-20" },
+  { order: "order-2", medal: "#e6b422", step: "h-[92px] text-44 tracking-[-0.03em]" },
+  { order: "order-1", medal: "#bfc4ca", step: "h-[60px] text-20" },
+  { order: "order-3", medal: "#c97f4a", step: "h-10 text-20" },
 ];
 
 /**
@@ -73,6 +74,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                 <li
                   key={r.id}
                   className={`${PLACES[i].order} flex min-w-0 flex-col items-center text-center text-12 leading-[1.35]`}
+                  style={{ "--medal": PLACES[i].medal } as CSSProperties}
                 >
                   {i === 0 && (
                     <svg
@@ -85,15 +87,13 @@ export default function Board({ viewerId }: { viewerId: string }) {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
-                      className="mb-2 text-accent"
+                      className="mb-2 text-[var(--medal)]"
                     >
                       <circle cx="12" cy="15" r="5.5" />
                       <path d="M9.2 10.3 6.5 3h3.8L12 6.6 13.7 3h3.8l-2.7 7.3" />
                     </svg>
                   )}
-                  <span
-                    className={`flex rounded-full ${i === 0 ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}`}
-                  >
+                  <span className="flex rounded-full ring-2 ring-[var(--medal)] ring-offset-2 ring-offset-bg">
                     <Avatar
                       src={r.avatar_src}
                       username={r.username}
@@ -118,7 +118,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                     {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
                   </span>
                   <span
-                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md pt-2 font-extrabold leading-none tabular-nums`}
+                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md bg-[var(--medal)] pt-2 font-extrabold leading-none text-[#201e1d] tabular-nums`}
                   >
                     <span className="sr-only">Rank </span>
                     {i + 1}
