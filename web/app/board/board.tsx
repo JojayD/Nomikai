@@ -17,6 +17,8 @@ type BoardRow = {
 // Podium places in rank order, so a screen reader hears 1, 2, 3. `order` puts
 // first place in the middle on screen. Gold, silver and bronze are the same in
 // light and dark, so the numeral on them is always the dark text colour.
+// Past phone width the columns stop growing, so the stands stay about as wide
+// as the avatars above them and the podium sits centred over its divider.
 const PLACES = [
   { order: "order-2", medal: "#e6b422", step: "h-14 text-26 tracking-[-0.03em]" },
   { order: "order-1", medal: "#bfc4ca", step: "h-[38px] text-15" },
@@ -68,7 +70,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
             <ol
               role="list"
               aria-label="Top three"
-              className="mx-3 grid grid-cols-[1fr_1.15fr_1fr] items-end gap-1.5 border-b-2 border-divider"
+              className="mx-3 grid grid-cols-[1fr_1.15fr_1fr] items-end justify-center gap-1.5 border-b-2 border-divider min-[420px]:grid-cols-[7rem_8rem_7rem]"
             >
               {top.map((r, i) => (
                 <li
@@ -118,7 +120,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                     {r.nights_out} {r.nights_out === 1 ? "night" : "nights"}
                   </span>
                   <span
-                    className={`${PLACES[i].step} mt-2 block w-full rounded-t-md bg-[var(--medal)] pt-1.5 font-extrabold leading-none text-[#201e1d] tabular-nums`}
+                    className={`${PLACES[i].step} mt-2 block w-[62%] rounded-t-md bg-[var(--medal)] pt-1.5 font-extrabold leading-none text-[#201e1d] tabular-nums`}
                   >
                     <span className="sr-only">Rank </span>
                     {i + 1}
