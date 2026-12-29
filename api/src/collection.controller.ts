@@ -132,4 +132,22 @@ export class CollectionController {
       order by last_logged_at desc, normalized_name asc
     `);
   }
+
+  /** Bars the member picked from the bar search. Typed places have no bar_id. */
+  @Get('passport/bars')
+  barPassport(@UserId() userId: string) {
+    // ponytail: aggregate on read for a personal history; paginate if it grows large.
+    return this.db.execute(sql`
+      select e.bar_id,
+        (array_agg(e.location
+          order by e.logged_at desc, e.created_at desc, e.id desc))[1] as name,
+        count(*)::int as drinks,
+        min(e.logged_at) as first_visit_at,
+        max(e.logged_at) as last_visit_at
+      from entries e
+      where e.user_id = ${userId} and e.bar_id is not null
+      group by e.bar_id
+      order by last_visit_at desc, e.bar_id asc
+    `);
+  }
 }
