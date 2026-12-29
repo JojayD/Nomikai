@@ -13,7 +13,12 @@ export default function DesktopNav() {
   const me = useQuery({
     queryKey: ["me"],
     queryFn: () => api<{ username: string; avatar_src: string | null } | null>("/me"),
-    enabled: inApp,
+    // Signed-out visitors get the landing page at "/": no profile to ask for.
+    // The session cookie is the cheapest sign of a member; it is absent on the server.
+    enabled:
+      inApp &&
+      typeof document !== "undefined" &&
+      document.cookie.includes("-auth-token"),
     staleTime: Infinity,
   });
   const profile = me.data;
