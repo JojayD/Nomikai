@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { apiServer } from "@/lib/api-server";
@@ -6,6 +8,30 @@ import Header from "./ui/header";
 import Feed from "./feed";
 import NightsStrip from "./nights-strip";
 import Avatar from "./ui/avatar";
+import Landing from "./landing";
+
+const TAGLINE = "A drink diary you share with friends.";
+
+// What a pasted link shows. Share images need a full URL, and the site's
+// address is not configured anywhere, so it is read from the request.
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return {
+    metadataBase: new URL(`${proto}://${host}`),
+    description: TAGLINE,
+    openGraph: {
+      type: "website",
+      siteName: "Nomikai",
+      title: "Nomikai",
+      description: TAGLINE,
+      url: "/",
+      images: [{ url: "/og", width: 1200, height: 630, alt: `Nomikai. ${TAGLINE}` }],
+    },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export default async function Home(props: PageProps<"/">) {
   // Email-link redirects can land on "/" when the redirect allow-list falls
@@ -17,7 +43,7 @@ export default async function Home(props: PageProps<"/">) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) return <Landing />;
 
   const profile = await apiServer<{
     username: string;

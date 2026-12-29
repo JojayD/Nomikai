@@ -32,7 +32,12 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth");
+  // "/" is the landing page for signed-out visitors; "/og" is its share image.
+  const isPublic =
+    path === "/" ||
+    path === "/og" ||
+    path.startsWith("/login") ||
+    path.startsWith("/auth");
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
