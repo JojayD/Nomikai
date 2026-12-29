@@ -31,6 +31,7 @@ type EntryRow = {
   night_out_name: string | null;
   logged_at: string;
   location: string | null;
+  bar_id: string | null;
   note: string | null;
   rating: number | null;
   photo_path: string | null;
@@ -169,6 +170,7 @@ function LogForm({
     toLocalInput(entry ? new Date(entry.logged_at) : new Date())
   );
   const [location, setLocation] = useState(entry?.location ?? "");
+  const [barId, setBarId] = useState(entry?.bar_id ?? null);
   const [note, setNote] = useState(entry?.note ?? "");
   const [rating, setRating] = useState<number | null>(entry?.rating ?? null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -240,6 +242,7 @@ function LogForm({
       night_out_id: nightSel && nightSel !== "__new__" ? nightSel : null,
       logged_at: new Date(loggedAt).toISOString(),
       location: location.trim() || null,
+      bar_id: location.trim() ? barId : null,
       note: note.trim() || null,
       rating,
     };
@@ -411,6 +414,7 @@ function LogForm({
     setStep(0);
     setLoggedAt(toLocalInput(new Date()));
     setLocation("");
+    setBarId(null);
     setNote("");
     setRating(null);
     setNightSel(night ?? "");
@@ -596,7 +600,10 @@ function LogForm({
         <BarPicker
           className={shown(0)}
           value={location}
-          onChange={setLocation}
+          onChange={(value, id) => {
+            setLocation(value);
+            setBarId(id);
+          }}
           onPickDrink={(name) => {
             // same as typing it: the curated drink when the name matches
             const curated = drinks.data?.find(

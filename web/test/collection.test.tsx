@@ -206,3 +206,20 @@ test("bingo shows the 16-square card, links unmarked squares to the log form and
   expect(await screen.findByRole("link", { name: "Log Drink & 3" })).toBeDefined();
   expect(screen.queryByText("Bingo!")).toBeNull();
 });
+
+test("bars lists each picked bar with its drink count", async () => {
+  vi.mocked(api).mockResolvedValue([
+    {
+      bar_id: "node/1",
+      name: "Test Bar",
+      drinks: 2,
+      first_visit_at: "2026-10-01T00:00:00Z",
+      last_visit_at: "2026-10-02T00:00:00Z",
+    },
+  ]);
+  mount(<Collection />);
+  fireEvent.click(screen.getByRole("button", { name: "Bars" }));
+  expect(await screen.findByRole("heading", { name: "Test Bar" })).toBeTruthy();
+  expect(screen.getByText("2 drinks")).toBeTruthy();
+  expect(api).toHaveBeenCalledWith("/collection/passport/bars");
+});

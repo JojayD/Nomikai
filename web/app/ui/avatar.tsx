@@ -4,6 +4,7 @@
 const SIZES = {
   5: "h-5 w-5 text-10",
   7: "h-7 w-7 text-xs",
+  11: "h-11 w-11 text-15",
   14: "h-14 w-14 text-26",
 } as const;
 

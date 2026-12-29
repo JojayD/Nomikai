@@ -34,6 +34,7 @@ type EntryBody = {
   night_out_id: string | null;
   logged_at: string;
   location: string | null;
+  bar_id?: string | null;
   note: string | null;
   rating: number | null;
   new_night_out?: { id?: string; name: string; location: string | null } | null;
@@ -130,6 +131,7 @@ export class EntriesController {
         night_out_name: nightOuts.name,
         logged_at: entries.loggedAt,
         location: entries.location,
+        bar_id: entries.barId,
         note: entries.note,
         rating: entries.rating,
         photo_path: entries.photoPath,
@@ -163,6 +165,7 @@ export class EntriesController {
           nightOutId,
           loggedAt: body.logged_at,
           location: body.location,
+          barId: body.bar_id,
           note: body.note,
           rating: body.rating,
           // overwritten by the entries_normalized_drink_name trigger
@@ -202,6 +205,7 @@ export class EntriesController {
         nightOutId,
         loggedAt: body.logged_at,
         location: body.location,
+        barId: body.bar_id,
         note: body.note,
         rating: body.rating,
       };

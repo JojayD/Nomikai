@@ -69,7 +69,7 @@ test("using my location starts the menu lookup for the closest bars only", async
   cleanup();
 });
 
-test("picking a bar saves its name and city, and shows the state without saving it", async () => {
+test("picking a bar saves its name, city and id, shows the state without saving it, and typing afterwards drops the id", async () => {
   const onChange = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(["bars", "test"], [{ ...bar, city: "San Jose", state: "CA", address: "1 Main St" }]);
@@ -82,7 +82,9 @@ test("picking a bar saves its name and city, and shows the state without saving 
   const row = await screen.findByRole("button", { name: /Test Bar/ });
   expect(row.textContent).toContain("1 Main St · San Jose, CA");
   fireEvent.click(row);
-  expect(onChange).toHaveBeenCalledWith("Test Bar — San Jose");
+  expect(onChange).toHaveBeenCalledWith("Test Bar — San Jose", "node/1");
   expect(onChange).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByLabelText(/Where/), { target: { value: "Test Bar, upstairs" } });
+  expect(onChange).toHaveBeenLastCalledWith("Test Bar, upstairs", null);
   cleanup();
 });
