@@ -142,7 +142,7 @@ export default function FriendsPage() {
                   href={`/u/${r.requester.username}`}
                   className="mr-auto font-extrabold !text-[inherit] no-underline"
                 >
-                  @{r.requester.username}
+                  {r.requester.username}
                 </Link>
                 <button
                   className="btn btn-sm btn-primary !mt-0"
@@ -173,7 +173,7 @@ export default function FriendsPage() {
                   href={`/u/${r.addressee.username}`}
                   className="mr-auto font-extrabold !text-[inherit] no-underline"
                 >
-                  @{r.addressee.username}
+                  {r.addressee.username}
                 </Link>
                 <button
                   className="btn btn-sm btn-secondary !mt-0"
@@ -201,7 +201,7 @@ export default function FriendsPage() {
               href={`/u/${other(r).username}`}
               className="mr-auto font-extrabold !text-[inherit] no-underline"
             >
-              @{other(r).username}
+              {other(r).username}
             </Link>
             <button
               className="btn btn-sm btn-secondary !mt-0"

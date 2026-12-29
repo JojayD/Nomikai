@@ -46,10 +46,10 @@ test.each([
   ["/friends", "Friends"],
   ["/collection", "My collection"],
   ["/recap", "Weekly recap"],
-  ["/u/jo", "@jo"],
+  ["/u/jo", "jo"],
 ])("%s marks the current destination", async (pathname, label) => {
   mount(pathname);
-  await screen.findByRole("link", { name: "@jo" });
+  await screen.findByRole("link", { name: "jo" });
   expect(screen.getByRole("link", { name: label }).getAttribute("aria-current")).toBe("page");
   expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
 });
@@ -58,7 +58,7 @@ test.each(["/u/friend", "/nights/night-id"])(
   "%s retains navigation and links to the viewer's own profile",
   async (pathname) => {
     mount(pathname);
-    const profile = await screen.findByRole("link", { name: "@jo" });
+    const profile = await screen.findByRole("link", { name: "jo" });
     expect(profile.getAttribute("href")).toBe("/u/jo");
     expect(document.querySelector('[aria-current="page"]')).toBeNull();
     expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeDefined();
@@ -69,7 +69,7 @@ test("navigation remains usable when there is no profile yet", async () => {
   vi.mocked(api).mockResolvedValue(null);
   mount("/log");
   expect(await screen.findByRole("link", { name: "Log a drink" })).toBeDefined();
-  expect(screen.queryByText("@jo")).toBeNull();
+  expect(screen.queryByText("jo")).toBeNull();
 });
 
 
@@ -94,10 +94,10 @@ test("saving a username refreshes the persistent profile link", async () => {
       />
     </QueryClientProvider>,
   );
-  await screen.findByRole("link", { name: "@before" });
+  await screen.findByRole("link", { name: "before" });
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "after" } });
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-  const profile = await screen.findByRole("link", { name: "@after" });
+  const profile = await screen.findByRole("link", { name: "after" });
   expect(profile.getAttribute("href")).toBe("/u/after");
-  expect(screen.queryByRole("link", { name: "@before" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "before" })).toBeNull();
 });

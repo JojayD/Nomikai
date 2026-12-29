@@ -111,7 +111,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                     href={`/u/${r.username}`}
                     className={`${r.id === viewerId ? "" : "mt-1.5"} max-w-full truncate text-13 font-extrabold !text-[inherit] no-underline`}
                   >
-                    @{r.username}
+                    {r.username}
                   </Link>
                   <span className="tabular-nums">
                     {r.unique_drinks} {r.unique_drinks === 1 ? "drink" : "drinks"}
@@ -142,7 +142,7 @@ export default function Board({ viewerId }: { viewerId: string }) {
                 href={`/u/${r.username}`}
                 className="mr-auto min-w-0 truncate text-13 font-extrabold !text-[inherit] no-underline"
               >
-                @{r.username}
+                {r.username}
               </Link>
               <span className="shrink-0 text-13 tabular-nums">
                 <b>{r.unique_drinks}</b> {r.unique_drinks === 1 ? "drink" : "drinks"}

@@ -52,7 +52,7 @@ export async function GET(request: Request) {
         </div>
 
         <div style={{ display: "flex", fontSize: 40, marginTop: 44 }}>
-          @{recap.username}
+          {recap.username}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
