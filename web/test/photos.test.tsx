@@ -19,6 +19,7 @@ const navigation = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/log",
   useRouter: () => navigation.router,
   useSearchParams: () =>
     new URLSearchParams({ ...(navigation.edit ? { id: navigation.edit } : {}), ...(navigation.drink ? { drink: navigation.drink } : {}) }),
