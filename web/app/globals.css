@@ -199,6 +199,10 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
   .profile-layout .account-panel { grid-column: 1; grid-row: 2; margin-top: 0; }
 }
 
+/* The public landing page fills the window: no phone-width column, no nav rail. */
+.app-shell:has(.landing) { display: block; max-width: none; }
+.app-shell:has(.landing) .desktop-nav { display: none; }
+
 /* Camera controls stay outside the image so framing matches the saved photo. */
 .camera-dialog, .camera-dialog::backdrop {
   --camera-bg: #000; --camera-text: #fff; --camera-control: #262626; --camera-hint: #bdbdbd;

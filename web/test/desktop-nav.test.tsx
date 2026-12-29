@@ -16,6 +16,8 @@ vi.mock("@/lib/api", async (original) => ({
 }));
 
 beforeEach(() => {
+  // The nav only asks for the profile when the session cookie is there.
+  document.cookie = "sb-test-auth-token=1";
   vi.mocked(api).mockReset();
   vi.mocked(api).mockResolvedValue({ username: "jo", avatar_src: null });
 });
@@ -100,4 +102,10 @@ test("saving a username refreshes the persistent profile link", async () => {
   const profile = await screen.findByRole("link", { name: "after" });
   expect(profile.getAttribute("href")).toBe("/u/after");
   expect(screen.queryByRole("link", { name: "before" })).toBeNull();
+});
+
+test("a signed-out visitor on the landing page makes no profile request", () => {
+  document.cookie = "sb-test-auth-token=; max-age=0";
+  mount("/");
+  expect(api).not.toHaveBeenCalled();
 });
