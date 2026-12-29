@@ -117,6 +117,29 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
   font-size: var(--text-10); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.55;
 }
 
+/* Phones: the header stays pinned and blurs what scrolls under it, and the back
+   button floats on it as a glass circle. Desktop has the nav rail instead. */
+.back-btn { display: none; }
+@media (max-width: 1023px) {
+  .page-header, .feed-mobile-header { position: sticky; top: 0; z-index: 10; }
+  .page-header {
+    background: color-mix(in srgb, var(--color-bg) 60%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  }
+  /* 40px circle; the negative margin keeps the header its old height, and
+     ::after widens the tap target to 46px. */
+  .back-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    align-self: center; flex-shrink: 0; width: 40px; height: 40px; margin-block: -6px;
+    cursor: pointer; color: var(--color-text); border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-card) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-card) 80%, transparent);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.14);
+  }
+  .back-btn::after { content: ""; position: absolute; inset: -3px; }
+  .back-btn:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+}
+
 /* Posts: photo in a 4:5 frame; note clamped to 3 lines until its button is expanded. */
 .entry-card .entry-photo { width: 100%; max-width: 472px; margin-inline: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-md); }
 .entry-card .entry-note { display: block; width: 100%; margin-top: 4px; font-size: var(--text-15); text-align: left; }
