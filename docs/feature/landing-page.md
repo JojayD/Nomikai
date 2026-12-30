@@ -73,7 +73,9 @@ So: Beli's restraint, Overboard's sections, Nomikai's own look.
   file, so it stays sharp at any size.
 - **Screens.** A sideways scroller with scroll snapping, so a swipe works
   without script. Arrow buttons, dots and the left and right arrow keys move
-  it, and it wraps around. Nothing plays by itself.
+  it, and it wraps around. It moves on by itself every four seconds until the
+  visitor touches, clicks or tabs into it, and stays still for anyone who asked
+  for reduced motion.
 - **Leaderboard screen.** A top-three podium: gold, silver and bronze stands
   with a ring in the same colour around each avatar and a medal above first
   place, then ranks 4 and below as rows with the viewer's row highlighted.

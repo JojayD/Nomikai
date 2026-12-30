@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * The hero phone: a sideways scroller with scroll snapping, so a swipe works
  * with no script. The buttons, dots and arrow keys only move the scroller.
+ * It moves on by itself every few seconds until the visitor touches it.
  */
 export default function LandingCarousel({
   screens,
@@ -13,6 +14,7 @@ export default function LandingCarousel({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
+  const [auto, setAuto] = useState(true);
 
   const go = (i: number) => {
     const el = scroller.current;
@@ -25,9 +27,20 @@ export default function LandingCarousel({
     });
   };
 
+  // No dependency list: each render (a new screen shown, or auto switched off)
+  // restarts the wait, so a screen always gets its full four seconds.
+  useEffect(() => {
+    if (!auto || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setTimeout(() => go(shown + 1), 4000);
+    return () => clearTimeout(id);
+  });
+
   return (
     <div
       className="carousel"
+      // Any touch, click or keyboard focus hands control to the visitor for good.
+      onPointerDown={() => setAuto(false)}
+      onFocus={() => setAuto(false)}
       role="group"
       aria-roledescription="carousel"
       aria-label="Screens from the app"
@@ -112,7 +125,7 @@ export default function LandingCarousel({
           →
         </button>
       </div>
-      <p className="small" aria-live="polite">
+      <p className="small" aria-live={auto ? "off" : "polite"}>
         {screens[shown].name}
       </p>
     </div>
