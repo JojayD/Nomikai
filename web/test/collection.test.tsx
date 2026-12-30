@@ -5,6 +5,11 @@ import { api } from "@/lib/api";
 import EntryCard, { type EntryRowData } from "@/app/ui/entry-card";
 import Collection from "@/app/collection/page";
 
+// The header's back button reads the route.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/collection",
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+}));
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof import("@/lib/api")>()),
   api: vi.fn(),
